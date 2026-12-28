@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UEO Sandbox</title>
+<style>body{font:15px system-ui;margin:0;background:#dfe8f5;color:#122}header{background:#1558b0;color:#fff;padding:14px 20px;font-size:22px;font-weight:700}
+main{max-width:760px;margin:auto;padding:12px}section{background:#fff;border-radius:8px;padding:14px;margin:12px 0}input,button{font:inherit;padding:7px;margin:3px}
+button{cursor:pointer}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding:6px 0}.row b{flex:1}#av div{margin:auto}</style>
+<header>UEO Sandbox</header><main>
+<p id="msg" role="status"></p>
+<section id="auth"><h2>Log in or create account</h2><input id="n" placeholder="Username"><input id="pw" type="password" placeholder="Password (8+)"><button id="login">Log in</button><button id="signup">Create account</button></section>
+<div id="app" hidden>
+<section><h2 id="hi"></h2><a href="/game.html">Play Happy Home</a> · <button id="out">Log out</button></section>
+<section><h2>Avatar</h2><div id="av"></div><p id="pick"></p><button id="saveav">Save avatar</button></section>
+<section><h2>Games</h2><input id="title" placeholder="Game title"><input id="file" type="file" accept=".brk,.rbxl,.rbxlx"><button id="up">Publish</button><div id="games"></div></section>
+<section><h2>Friends</h2><input id="fn" placeholder="Player name"><button id="add">Send request</button><div id="friends"></div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),el=(tag,text,click)=>{const e=document.createElement(tag);e.textContent=text||'';if(click)e.onclick=click;return e};
+let token=localStorage.getItem('ueo_token')||'',avatar={head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff'};
+async function api(path,body){
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{authorization:token},body:body&&JSON.stringify(body)}),j=await r.json();
+  if(!r.ok)throw Error(j.error);return j;
+}
+const run=fn=>async()=>{$('msg').textContent='';try{await fn()}catch(e){$('msg').textContent=e.message}};
+function draw(){
+  const box=(k,w,h)=>{const d=el('div');d.style.cssText=`width:${w}px;height:${h}px;background:${avatar[k]};border:1px solid #333;margin:0`;return d};
+  const mid=el('span');mid.style.cssText='display:flex;justify-content:center';mid.append(box('larm',20,60),box('torso',60,60),box('rarm',20,60));
+  const head=box('head',36,34),legs=box('legs',60,55);head.style.margin=legs.style.margin='auto';$('av').replaceChildren(head,mid,legs);
+}
+for(const[k,label]of[['head','Head'],['torso','Torso'],['larm','Left arm'],['rarm','Right arm'],['legs','Legs']]){
+  const l=el('label',label),i=el('input');i.type='color';i.id='c_'+k;i.oninput=()=>{avatar[k]=i.value;draw()};l.append(i);$('pick').append(l);
+}
+async function load(){
+  if(!token)return;
+  let me;try{me=await api('me')}catch(e){token='';localStorage.removeItem('ueo_token');$('auth').hidden=false;$('app').hidden=true;return}
+  $('auth').hidden=true;$('app').hidden=false;$('hi').textContent='Hi, '+me.name;
+  Object.assign(avatar,me.avatar);for(const k in avatar)$('c_'+k).value=avatar[k];draw();
+  localStorage.setItem('ueo_user',JSON.stringify({name:me.name,avatar}));
+  $('games').replaceChildren(...(await api('games')).map(g=>{
+    const row=el('div'),vote=v=>run(async()=>{await api('vote',{id:g.id,vote:g.mine===v?0:v});await load()});row.className='row';
+    const play=el('a','Play');play.href=`/game.html?game=${g.id}&file=${g.file}`;
+    row.append(el('b',g.title+' by '+g.by),el('button','👍 '+g.likes,vote(1)),el('button','👎 '+g.dislikes,vote(-1)),play);return row}));
+  const friend=(name,action)=>run(async()=>{await api('friend',{name,action});await load()});
+  const row=(name,text,...btns)=>{const d=el('div');d.className='row';d.append(el('b',name+text),...btns);return d};
+  $('friends').replaceChildren(...me.requests.map(n=>row(n,' wants to be friends',el('button','Accept',friend(n)),el('button','Decline',friend(n,'remove')))),...me.friends.map(n=>row(n,'',el('button','Remove',friend(n,'remove')))));
+}
+for(const id of['login','signup'])$(id).onclick=run(async()=>{token=(await api(id,{name:$('n').value.trim(),password:$('pw').value})).token;localStorage.setItem('ueo_token',token);$('pw').value='';await load()});
+$('out').onclick=()=>{localStorage.removeItem('ueo_token');localStorage.removeItem('ueo_user');location.reload()};
+$('saveav').onclick=run(async()=>{await api('avatar',avatar);await load();$('msg').textContent='Avatar saved'});
+$('add').onclick=run(async()=>{await api('friend',{name:$('fn').value.trim()});await load();$('msg').textContent='Request sent'});
+$('up').onclick=run(async()=>{
+  const f=$('file').files[0];if(!f)throw Error('Choose a file');if(f.size>10e6)throw Error('File too big (10 MB max)');
+  const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]||'');r.readAsDataURL(f)});
+  await api('games',{title:$('title').value,file:f.name,data});await load();$('msg').textContent='Published';
+});
+run(load)();
+</script>
