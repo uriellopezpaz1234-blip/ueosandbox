@@ -66,6 +66,10 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 #con{bottom:170px}
 }
 #view canvas{filter:brightness(1.1) saturate(1.45) contrast(1.05)}
+#name,#colors,label:has(#face),label:has(#body),label:has(#shirt),label:has(#pants),.row:has(#tshirt),#noclothes,#host,.row:has(#join){display:none!important}
+#boot{position:fixed;inset:0;z-index:1000;background:#232527 center/cover;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:18px sans-serif;text-align:center}
+#boot h1{margin:0;font-size:30px;text-shadow:0 2px 6px #000}#boot>*{text-shadow:0 1px 4px #000}#sq{display:flex;gap:8px}#sq i{width:18px;height:18px;background:#777;animation:sq 1s infinite}
+#sq i:nth-child(2){animation-delay:.15s}#sq i:nth-child(3){animation-delay:.3s}@keyframes sq{30%{background:#fff;transform:scale(1.25)}}
 </style></head><body>
 <div id="view"></div>
 <div id="sg"></div>
@@ -80,7 +84,7 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <div id="load" hidden><div id="place"></div><div id="stage"></div><div id="track"><div id="fill"></div></div><button id="cancel">Cancel</button><img id="spin" alt="" src="data:image/png;base64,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"></div>
 <div id="vpn" hidden><div>You are using VPN, Please Turn off or you may not join multiplayer/solo</div><button id="recheck">Check again</button></div>
 <div id="menu"><div id="tile"></div><div id="panel">
-<h2>Ueosandbox</h2>
+<h2>UeosSandbox</h2>
 <input id="name" maxlength="20" value="Player" aria-label="Username">
 <div id="colors"></div>
 <label class="row">Graphics <select id="gfx"><option value="0" selected>Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">RTX</option></select></label>
@@ -91,6 +95,8 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <div class="row"><button id="tshirt">Shirt template</button><button id="tpants">Pants template</button></div>
 <button id="noclothes">Remove clothes</button>
 <button id="play">Play</button>
+<button onclick="location.href='/#avatar'">Customize avatar</button>
+<button onclick="location.href='/'">Leave game</button>
 <button id="full">Fullscreen</button>
 <button id="host">Host server</button>
 <div class="row"><input id="code" placeholder="Server code" aria-label="Server code"><button id="join">Join</button></div>
@@ -99,12 +105,11 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
 <script>
 const $=id=>document.getElementById(id),V=THREE.Vector3;
-$('tile').textContent='Ueosandbox '.repeat(700);
+$('tile').textContent='UeosSandbox '.repeat(700);
 const logLines=[];
 function log(m){logLines.push(m);$('con').style.display='';const d=document.createElement('div');d.textContent=m;$('log').appendChild(d);$('log').scrollTop=1e6}
 onerror=m=>log(String(m));
@@ -770,42 +775,21 @@ function effects(dt,now){
 const RELAY='wss://broker.emqx.io:8084/mqtt',rid=()=>Math.random().toString(36).slice(2,12);
 function emitter(){const h={};return{on:(k,f)=>h[k]=f,emit:(k,v)=>h[k]?.(v)}}
 function Relay(id){
-  const host=!!id,p=emitter(),links=new Map(),chunks=new Map(),top=h=>'ueosb1/'+h;
-  p.id=id||rid();p.destroyed=false;let opened=false;
-  const mq=mqtt.connect(RELAY,{clientId:'ueo_'+rid(),connectTimeout:10000,...(host?{will:{topic:top(id)+'/down',payload:'{}',qos:1,retain:false}}:{})});
-  const pub=(t,m,qos=1)=>mq.publish(t,JSON.stringify(m),{qos});
-  function link(other,out){
-    const c=emitter();c.open=false;c.out=out;
-    c.send=d=>{if(!c.open)return;const s=JSON.stringify(d),q=d.t==='w'||d.t==='s'?0:1;
-      if(s.length<=60000)return pub(out,{f:p.id,k:'d',s},q);
-      const n=Math.ceil(s.length/60000),m=rid();for(let i=0;i<n;i++)pub(out,{f:p.id,k:'p',m,i,n,s:s.slice(i*60000,(i+1)*60000)})};
-    c.close=()=>{if(c.closed)return;c.closed=true;if(c.open)pub(out,{f:p.id,k:'bye'});c.open=false;links.delete(other);c.emit('close')};
-    links.set(other,c);return c;
-  }
-  p.connect=h=>{const c=link(h,top(h)+'/h');
-    mq.subscribe([top(h)+'/c/'+p.id,top(h)+'/down'],{qos:1},()=>{
-      const hello=()=>{if(!c.open&&!c.closed&&!p.destroyed){pub(c.out,{f:p.id,k:'hello'});setTimeout(hello,1500)}};hello()});
-    return c};
-  mq.on('connect',()=>{const ready=()=>{if(!opened&&!p.destroyed){opened=true;p.emit('open')}};host?mq.subscribe(top(id)+'/h',{qos:1},ready):ready()});
-  mq.on('error',e=>p.emit('error',{type:'network',message:e.message}));
-  mq.on('message',(topic,buf)=>{
-    if(p.destroyed)return;let m;try{m=JSON.parse(buf)}catch{return}
-    if(topic.endsWith('/down'))return[...links.values()].forEach(c=>{c.open=false;c.close()});
-    let c=links.get(m.f);
-    if(m.k==='hello'&&host&&typeof m.f==='string'&&/^\w{4,20}$/.test(m.f)){
-      const out=top(id)+'/c/'+m.f;if(c)return pub(out,{f:p.id,k:'welcome'});
-      c=link(m.f,out);p.emit('connection',c);c.open=true;pub(out,{f:p.id,k:'welcome'});c.emit('open');return}
+  const p=emitter(),links=new Map();p.id=id||'g'+Math.random().toString(36).slice(2,12);p.destroyed=false;p.ready=false;
+  const ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws?token='+encodeURIComponent(localStorage.getItem('ueo_token')||'')+'&id='+encodeURIComponent(p.id));
+  const post=(to,k,s)=>{if(ws.readyState===1)ws.send(JSON.stringify({to,k,s}))};
+  function link(other){const c=emitter();c.open=false;
+    c.send=d=>{if(c.open)post(other,'d',d)};
+    c.close=()=>{if(c.closed)return;c.closed=true;if(c.open)post(other,'bye');c.open=false;links.delete(other);c.emit('close')};
+    links.set(other,c);return c}
+  p.connect=h=>{const c=link(h);post(h,'hello');return c};
+  p.destroy=()=>{if(p.destroyed)return;links.forEach(c=>c.close());p.destroyed=true;ws.close()};
+  ws.onopen=()=>{p.ready=true;p.emit('open')};
+  ws.onclose=()=>{if(p.destroyed)return;links.forEach(c=>{c.open=false;c.close()});p.emit('error',{type:'network',message:'Lost connection to server'})};
+  ws.onmessage=e=>{if(p.destroyed)return;const m=JSON.parse(e.data);let c=links.get(m.from);
+    if(m.k==='hello'){if(!c){c=link(m.from);p.emit('connection',c);c.open=true;post(m.from,'welcome');c.emit('open')}return}
     if(!c)return;
-    let s=m.s;
-    if(m.k==='welcome'){if(!c.open){c.open=true;c.emit('open')}return}
-    if(m.k==='bye'){c.open=false;return c.close()}
-    if(m.k==='p'){if(!(m.n>0&&m.n<=1000))return;const key=m.f+m.m,a=chunks.get(key)||[];a[m.i]=m.s;chunks.set(key,a);
-      if(Object.keys(a).length<m.n)return;chunks.delete(key);s=a.join('')}
-    let d;try{d=JSON.parse(s)}catch{return}
-    if(d)c.emit('data',d);
-  });
-  p.destroy=()=>{if(p.destroyed)return;p.destroyed=true;links.forEach(c=>{if(c.open)pub(c.out,{f:p.id,k:'bye'});c.open=false;c.closed=true});links.clear();mq.end()};
-  p.reconnect=()=>{};
+    if(m.k==='welcome'){c.open=true;c.emit('open')}else if(m.k==='bye'){c.open=false;c.close()}else if(m.k==='d'&&m.s)c.emit('data',m.s)};
   return p;
 }
 
@@ -865,7 +849,7 @@ function accept(c){
 }
 $('host').onclick=()=>{
   reset();isHost=true;status('Starting server…');
-  const code=Math.random().toString(36).slice(2,7).toUpperCase(),mine=peer=new Relay('ueosandbox-'+code);
+  const code=window.roomCode||Math.random().toString(36).slice(2,7).toUpperCase(),mine=peer=new Relay('ueosandbox-'+code);
   mine.on('open',()=>status('Server code: '+code+' (share it, then press Play)'));
   mine.on('connection',accept);
   mine.on('disconnected',()=>setTimeout(()=>{if(peer===mine&&!mine.destroyed)mine.reconnect()},2000));
@@ -1252,14 +1236,25 @@ renderer.setAnimationLoop(now=>{
   if($('gfx').value==='3'&&renderer.capabilities.isWebGL2)(fx||=makeFx())();else renderer.render(scene,camera);
 });
 
-/* ---------- website hooks ---------- */
+/* ---------- website hooks: loading screen, avatar check, automatic server ---------- */
 (async()=>{
-  const q=new URLSearchParams(location.search);
-  let user=null;try{user=JSON.parse(localStorage.getItem('ueo_user'))}catch{}
-  if(user){$('name').value=user.name;Object.assign(colors,user.avatar);const r=me.g.rotation.y;removeAvatar(me);me=makeAvatar(user.name,{...colors});me.g.rotation.y=r;hold()}
-  const id=q.get('game');if(!id)return;
-  const res=await fetch('/api/games/'+encodeURIComponent(id)+'/file');if(!res.ok)return status('Game not found.');
-  const file=new File([await res.arrayBuffer()],q.get('file')||'place.rbxl');
-  await $('file').onchange({target:{files:[file],value:''}});
+  const boot=document.createElement('div');boot.id='boot';
+  boot.innerHTML='<h1></h1><div></div><div id="sq"><i></i><i></i><i></i></div><div role="status"></div><a href="/" style="color:#fff">Leave</a>';
+  document.body.appendChild(boot);const[title,by,,step]=boot.children,say=t=>step.textContent=t;
+  const token=localStorage.getItem('ueo_token')||'',id=new URLSearchParams(location.search).get('game')||'home';
+  const get=async u=>{const r=await fetch('/api/'+u,{headers:{authorization:token}});if(!r.ok)throw Error((await r.json()).error);return r};
+  try{
+    say('Loading your avatar…');const user=await(await get('me')).json();
+    $('name').value=user.name;Object.assign(colors,user.avatar);removeAvatar(me);me=makeAvatar(user.name,{...colors});hold();
+    say('Loading the game…');let g={title:'Happy Home',by:'UeosSandbox'};
+    if(id!=='home'){g=(await(await get('games')).json()).find(x=>x.id===id);if(!g)throw Error('Game not found')}
+    title.textContent=g.title;by.textContent='By '+g.by;if(g.thumb)boot.style.backgroundImage=`linear-gradient(#000a,#000a),url(${g.thumb})`;
+    if(id!=='home'){const data=await(await get('games/'+id+'/file')).arrayBuffer();await $('file').onchange({target:{files:[new File([data],g.file)],value:''}})}
+    say('Joining server…');const room=await(await get('room?game='+id)).json();
+    if(room.host){window.roomCode=room.code;$('host').onclick()}else join(room.code,1);
+    for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,200));
+      if(room.host?peer?.ready:conns[0]?.open&&$('load').hidden){boot.remove();hideMenu();return}}
+    throw Error('The server did not answer. Reload to try again.');
+  }catch(e){say(e.message)}
 })();
 </script></body></html>
