@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),clean=require('./filter'),{WebSocketServer}=require('ws');
-const store=require('./store');
+const store=require('./store'),features=require('./features');
 let db,dirty=false;
 const save=()=>{dirty=true};
 const ADMIN='u_urielsandbox',ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'',rooms=new Map();
@@ -38,7 +38,10 @@ async function api(req,url){
     checkBan(k,ipOf(req));
     return session(k);
   }
-  if(p==='/api/news'&&!post)return db.news.current||{};
+  if(p==='/api/news'&&!post)return{...db.news.current,theme:db.news.theme?.name||'original'};
+  const img=p.match(/^\/api\/img\/([a-f0-9]{12})$/);
+  if(img){if(!own(db.items,img[1]))fail('Not found',404);const raw=await store.getFile('item_'+img[1]);return{raw,type:raw[0]===0x89?'image/png':'image/jpeg'}}
+  if(post){const out=await features.open({p,b,db,save,fail,own,limit,ip:ipOf(req),hash});if(out)return out}
   const key=own(db.sessions,req.headers.authorization||''),me=key&&db.users[key];
   const file=p.match(/^\/api\/games\/(\w+)\/file$/);
   if(file){const g=own(db.games,file[1]);if(!g)fail('Not found',404);return{raw:await store.getFile(file[1])}}
@@ -48,26 +51,31 @@ async function api(req,url){
     db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}};
   checkBan(key,ipOf(req));
   if(me.ip!==ipOf(req)){me.ip=ipOf(req);save()}
+  const more=await features.member({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean,hash,store,
+    queue:(type,data,game)=>{db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}}});
+  if(more!==false)return more;
   if(p==='/api/users')return Object.entries(db.users).map(([k,u])=>({name:u.name,role:role(k),banned:isMod(key)&&!!(u.banned||u.ipban),avatar:u.avatar,friend:me.friends.includes(k)}));
-  if(p==='/api/pending'){if(!isMod(key))fail('Moderators only',403);return Object.entries(db.pending).map(([id,x])=>({id,type:x.type,data:x.data,by:db.users[x.owner].name,title:db.games[x.game]?.title||''}))}
+  if(p==='/api/pending'){if(!isMod(key))fail('Moderators only',403);return Object.entries(db.pending).map(([id,x])=>({id,type:x.type,data:x.data,by:db.users[x.owner].name,title:db.games[x.game]?.title||db.items[x.game]?.name||''}))}
   if(p==='/api/room'){
     const g=String(url.searchParams.get('game'));if(g!=='home'&&!own(db.games,g))fail('Game not found',404);
     const code=g.toUpperCase(),r=rooms.get('ueosandbox-'+code),host=!r||(!r.ws&&Date.now()-r.at>30000);
     if(host)rooms.set('ueosandbox-'+code,{at:Date.now(),user:key});return{code,host};
   }
   if(p==='/api/logout'){delete db.sessions[req.headers.authorization];save();return{ok:true}}
-  if(p==='/api/me')return{warnings:me.warnings||[],role:role(key),name:me.name,avatar:me.avatar,friends:me.friends.map(f=>db.users[f].name),requests:me.requests.map(f=>db.users[f].name)};
+  if(p==='/api/me')return{hasEmail:!!me.email,warnings:me.warnings||[],role:role(key),name:me.name,avatar:me.avatar,friends:me.friends.map(f=>db.users[f].name),requests:me.requests.map(f=>db.users[f].name)};
   if(!post)fail('Not found',404);
   if(p==='/api/avatar'){for(const part of['head','torso','larm','rarm','legs'])if(/^#[0-9a-f]{6}$/i.test(b[part]))me.avatar[part]=b[part];
+    if(b.hat&&b.hat!==me.avatar.hat)delete me.avatar.hatImg;
+    if(b.face&&b.face!==(me.avatar.face||'default'))delete me.avatar.faceImg;
     if(['none','cap','beanie','tophat','cowboy','wizard','party','crown'].includes(b.hat))me.avatar.hat=b.hat;
     if(['default','sad','angry','shocked','female'].includes(b.face))me.avatar.face=b.face;
     if(['boy','girl'].includes(b.body))me.avatar.body=b.body;
-    if(b.noclothes)me.avatar.shirt=me.avatar.pants=''}
-  else if(p==='/api/clothes'){if(!['shirt','pants'].includes(b.type))fail('Bad type');queue(b.type,image(b.data,7e5),'')}
+    if(b.noclothes){me.avatar.shirt=me.avatar.pants='';delete me.avatar.faceImg;delete me.avatar.hatImg}}
   else if(p==='/api/thumb'){const g=own(db.games,String(b.id));if(!g||g.by!==me.name)fail('Only the creator can set a thumbnail',403);queue('thumb',image(b.data,4e5),String(b.id))}
   else if(p==='/api/review'){
     if(!isMod(key))fail('Moderators only',403);const x=own(db.pending,String(b.id));if(!x)fail('Already reviewed',404);
-    if(x.type==='thumb'){const g=db.games[x.game];if(g){if(b.ok===true){g.thumb=x.data;delete g.rejected}else{delete g.thumb;g.rejected=true}}}
+    if(x.type==='item'){const it=db.items[x.game];if(it){if(b.ok===true)it.ok=true;else{delete db.items[x.game];await store.removeFile('item_'+x.game)}}}
+    else if(x.type==='thumb'){const g=db.games[x.game];if(g){if(b.ok===true){g.thumb=x.data;delete g.rejected}else{delete g.thumb;g.rejected=true}}}
     else if(b.ok===true)db.users[x.owner].avatar[x.type]=x.data;
     delete db.pending[b.id];
   }else if(p==='/api/delete'){
@@ -117,7 +125,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/')){
       const out=await api(req,url);
       if(dirty){await store.save(db);dirty=false}
-      res.writeHead(200,{'content-type':out.raw?'application/octet-stream':'application/json'});return res.end(out.raw||JSON.stringify(out));
+      res.writeHead(200,{'content-type':out.type||(out.raw?'application/octet-stream':'application/json')});return res.end(out.raw||JSON.stringify(out));
     }
     const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js'}[url.pathname]||'index.html';
     res.writeHead(200,{'content-type':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
