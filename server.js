@@ -38,7 +38,7 @@ async function api(req,url){
   const key=own(db.sessions,req.headers.authorization||''),me=key&&db.users[key];
   const file=p.match(/^\/api\/games\/(\w+)\/file$/);
   if(file){const g=own(db.games,file[1]);if(!g)fail('Not found',404);return{raw:await store.getFile(file[1])}}
-  if(p==='/api/games'&&!post)return Object.entries(db.games).map(([id,g])=>({id,title:g.title,by:g.by,file:g.file,thumb:g.thumb||'',likes:Object.values(g.votes).filter(v=>v===1).length,dislikes:Object.values(g.votes).filter(v=>v===-1).length,mine:own(g.votes,key)||0}));
+  if(p==='/api/games'&&!post)return Object.entries(db.games).map(([id,g])=>({id,title:g.title,by:g.by,file:g.file,thumb:g.thumb||'',rejected:!!g.rejected,likes:Object.values(g.votes).filter(v=>v===1).length,dislikes:Object.values(g.votes).filter(v=>v===-1).length,mine:own(g.votes,key)||0}));
   if(!me)fail('Log in first',401);
   const queue=(type,data,game)=>{for(const[i,x]of Object.entries(db.pending))if(x.owner===key&&x.type===type&&x.game===game)delete db.pending[i];
     db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}};
@@ -62,7 +62,8 @@ async function api(req,url){
   else if(p==='/api/thumb'){const g=own(db.games,String(b.id));if(!g||g.by!==me.name)fail('Only the creator can set a thumbnail',403);queue('thumb',image(b.data,4e5),String(b.id))}
   else if(p==='/api/review'){
     if(!isMod(key))fail('Moderators only',403);const x=own(db.pending,String(b.id));if(!x)fail('Already reviewed',404);
-    if(b.ok===true){if(x.type==='thumb'){if(db.games[x.game])db.games[x.game].thumb=x.data}else db.users[x.owner].avatar[x.type]=x.data}
+    if(x.type==='thumb'){const g=db.games[x.game];if(g){if(b.ok===true){g.thumb=x.data;delete g.rejected}else{delete g.thumb;g.rejected=true}}}
+    else if(b.ok===true)db.users[x.owner].avatar[x.type]=x.data;
     delete db.pending[b.id];
   }else if(p==='/api/delete'){
     const id=String(b.id),g=own(db.games,id);if(!g)fail('Not found',404);
