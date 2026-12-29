@@ -81,6 +81,7 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <button class="touch" id="bag">Bag</button><button class="touch" id="down">Down</button>
 <div id="dev">Development Build</div>
 <button class="touch" id="mbtn">☰</button><div class="touch" id="stick"><div id="knob"></div></div><button class="touch" id="cbtn">Chat</button><button class="touch" id="pbtn">List</button><button id="vbtn" style="position:absolute;top:8px;left:50%;height:40px;padding:0 12px;border-radius:6px">View (V)</button><button class="touch" id="jump">Jump</button>
+<div id="boot"><h1></h1><div></div><div id="sq"><i></i><i></i><i></i></div><div role="status">Loading…</div><a href="/" style="color:#fff">Leave</a></div>
 <div id="load" hidden><div id="place"></div><div id="stage"></div><div id="track"><div id="fill"></div></div><button id="cancel">Cancel</button><img id="spin" alt="" src="data:image/png;base64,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"></div>
 <div id="vpn" hidden><div>You are using VPN, Please Turn off or you may not join multiplayer/solo</div><button id="recheck">Check again</button></div>
 <div id="menu"><div id="tile"></div><div id="panel">
@@ -94,7 +95,7 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <label class="file">Insert pants<input id="pants" type="file" accept="image/*" hidden></label>
 <div class="row"><button id="tshirt">Shirt template</button><button id="tpants">Pants template</button></div>
 <button id="noclothes">Remove clothes</button>
-<button id="play">Play</button>
+<button id="play">Resume</button>
 <button onclick="location.href='/#avatar'">Customize avatar</button>
 <button onclick="location.href='/'">Leave game</button>
 <button id="full">Fullscreen</button>
@@ -230,6 +231,50 @@ function baseplate(){
   plate={tex:t};const b=new THREE.Mesh(new THREE.BoxGeometry(512,4,512),new THREE.MeshLambertMaterial({color:'#3f9b45',map:t}));
   plate.mat=b.material;plate.mesh=b;b.position.y=-2;b.receiveShadow=true;world.add(b);addSolid({min:new V(-256,-4,-256),max:new V(256,0,256)});
   happyHome(0,-30);
+}
+let ballV=new V();
+function toys(dt){
+  const{spin,ball}=world.userData;if(spin){spin.rotation.x+=dt;spin.rotation.y+=dt*1.4}
+  if(!ball)return;
+  const d=new V(ball.position.x-pos.x,0,ball.position.z-pos.z);
+  if(d.length()<2.2&&pos.y<2.5)ballV.copy(d.normalize().multiplyScalar(14));
+  ball.position.addScaledVector(ballV,dt);ballV.multiplyScalar(Math.pow(.35,dt));
+  for(const[k,a,b]of[['x',-34.9,-25.1],['z',-34,-25.2]])if(ball.position[k]<a||ball.position[k]>b){ball.position[k]=Math.max(a,Math.min(b,ball.position[k]));ballV[k]*=-.7}
+  ball.rotation.x+=ballV.z*dt;ball.rotation.z-=ballV.x*dt;
+}
+/* RTX sky: blue sky, clouds, sun, hills and ocean, also seen in every reflection */
+let daySky=null,flatSky=null;
+function realSky(){
+  const W=768,H=384,small=document.createElement('canvas');small.width=W;small.height=H;
+  const sg=small.getContext('2d'),img=sg.createImageData(W,H),D=img.data;
+  const hash=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+  const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  const fbm=(x,y)=>{let s=0,a=.5;for(let k=0;k<5;k++){s+=a*noise(x,y);x=x*2.03+11;y=y*2.03+7;a*=.5}return s};
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),clamp=v=>Math.max(0,Math.min(1,v));
+  const sun=new V(-48,42,25).normalize();
+  for(let y=0;y<H;y++){const el=(.5-(y+.5)/H)*Math.PI,ce=Math.cos(el),se=Math.sin(el);
+    for(let x=0;x<W;x++){const az=((x+.5)/W-.5)*2*Math.PI,dx=Math.cos(az)*ce,dz=Math.sin(az)*ce,near=clamp(dx*sun.x+se*sun.y+dz*sun.z);
+      const k=1/(Math.abs(se)+.09);let c;
+      if(el>=0){
+        c=mix([196,218,240],[36,88,170],Math.pow(se,.45));c=mix(c,[255,226,180],Math.pow(near,8)*.7);
+        const cloud=clamp((fbm(dx*k*1.3,dz*k*1.3)-.5)*3.2),lit=clamp((fbm(dx*k*1.3+sun.x*.25,dz*k*1.3+sun.z*.25)-.45)*2.5);
+        c=mix(c,mix([255,252,246],[150,166,192],lit*.8),cloud*clamp(se*9));
+      }else{
+        const wave=fbm(dx*k*14,dz*k*14);c=mix([150,184,212],[8,40,66],Math.pow(-se,.3));
+        c=mix(c,[190,222,240],clamp((wave-.55)*2)*.5);
+        const path=Math.pow(clamp(Math.cos(az-Math.atan2(sun.z,sun.x))),40);c=mix(c,[255,240,205],path*clamp((wave-.42)*5));
+      }
+      D.set([c[0],c[1],c[2],255],(y*W+x)*4)}}
+  sg.putImageData(img,0,0);
+  const t=canvasTex(4096,2048,g=>{
+    g.drawImage(small,0,0,4096,2048);
+    for(const[col,amp,base]of[['#7d97ac',95,0],['#3f5f45',62,5]])for(let x=1700;x<3400;x+=4){
+      const h=amp*Math.sin((x-1700)/1700*Math.PI)*(.45+fbm(x*.006+base,base))+2;g.fillStyle=col;g.fillRect(x,1024-h,5,h+3)}
+    const sx=(Math.atan2(sun.z,sun.x)/(2*Math.PI)+.5)*4096,sy=(.5-Math.asin(sun.y)/Math.PI)*2048,glow=g.createRadialGradient(sx,sy,8,sx,sy,260);
+    glow.addColorStop(0,'#ffffff');glow.addColorStop(.09,'#fffbe8');glow.addColorStop(.16,'rgba(255,236,190,.55)');glow.addColorStop(1,'rgba(255,220,160,0)');
+    g.fillStyle=glow;g.fillRect(sx-260,sy-260,520,520);
+  });
+  t.mapping=THREE.EquirectangularReflectionMapping;return t;
 }
 function happyHome(x,z){
   house(x,z,'#f2d16b','#b8322a');
@@ -961,10 +1006,10 @@ function mirrors(){
   if(hero&&mirrored){heroCube||=new THREE.CubeCamera(.5,8000,new THREE.WebGLCubeRenderTarget(size,mip));heroCube.position.copy(hero.position);
     hero.visible=false;renderer.shadowMap.autoUpdate=false;heroCube.update(renderer,scene);renderer.shadowMap.autoUpdate=true;hero.visible=true;hero.material.envMap=heroCube.renderTarget.texture}
   cubes||=[0,1].map(()=>new THREE.CubeCamera(1,8000,new THREE.WebGLCubeRenderTarget(size,mip)));cubes.forEach(c=>c.renderTarget.texture.anisotropy=renderer.capabilities.getMaxAnisotropy());
-  cubeSide^=1;const cube=cubes[cubeSide],env=cube.renderTarget.texture,shown=[me.g.visible,me.tag.visible];
+  cubeSide^=1;const cube=cubes[cubeSide],env=cube.renderTarget.texture,shown=[me.g.visible,me.tag.visible],otherTags=Object.values(others).map(a=>[a.tag,a.tag.visible]);otherTags.forEach(([t])=>t.visible=false);
   cube.position.set(me.g.position.x,me.g.position.y+4,me.g.position.z);
   me.g.visible=me.tag.visible=false;renderer.shadowMap.autoUpdate=false;cube.update(renderer,scene);
-  renderer.shadowMap.autoUpdate=true;[me.g.visible,me.tag.visible]=shown;
+  renderer.shadowMap.autoUpdate=true;[me.g.visible,me.tag.visible]=shown;otherTags.forEach(([t,v])=>t.visible=v);
   mirrored=true;
   world.traverse(o=>{if(!o.isMesh)return;
     if(!o.userData.base){const b=o.material;o.userData.base=b;o.material=o===plate?.mesh?floorMirror(b):o===hero?new THREE.MeshBasicMaterial({color:'#e8edf2',envMap:env,reflectivity:1}):new THREE.MeshPhongMaterial({color:b.color,map:b.map,transparent:b.transparent,opacity:b.opacity,
@@ -1004,7 +1049,7 @@ function makeFx(){
   };
 }
 /* true planar reflection for the ground: the scene seen from a camera flipped under the floor */
-const floorUni={tRef:{value:null},refMat:{value:new THREE.Matrix4()},k:{value:.5}},refCam=new THREE.PerspectiveCamera();
+const floorUni={tRef:{value:null},refMat:{value:new THREE.Matrix4()},k:{value:.18}},refCam=new THREE.PerspectiveCamera();
 let refRT=null;
 function floorMirror(b){
   const m=new THREE.MeshLambertMaterial({color:b.color,map:b.map});
@@ -1068,7 +1113,7 @@ function reflectWalls(){
     renderer.clippingPlanes=[new THREE.Plane().setFromNormalAndCoplanarPoint(n,c)];
     renderer.setRenderTarget(rt);renderer.render(scene,cam);
   });
-  renderer.clippingPlanes=[];renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true;floorUni.k.value=.5;
+  renderer.clippingPlanes=[];renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true;floorUni.k.value=.18;
   tags.forEach((x,i)=>x.visible=shown[i]);
   views.forEach((f,i)=>{
     const q=walls[i].q,right=new V().crossVectors(f.up,f.n);
@@ -1238,12 +1283,11 @@ renderer.setAnimationLoop(now=>{
 
 /* ---------- website hooks: loading screen, avatar check, automatic server ---------- */
 (async()=>{
-  const boot=document.createElement('div');boot.id='boot';
-  boot.innerHTML='<h1></h1><div></div><div id="sq"><i></i><i></i><i></i></div><div role="status"></div><a href="/" style="color:#fff">Leave</a>';
-  document.body.appendChild(boot);const[title,by,,step]=boot.children,say=t=>step.textContent=t;
+  const boot=$('boot');const[title,by,,step]=boot.children,say=t=>step.textContent=t;
   const token=localStorage.getItem('ueo_token')||'',id=new URLSearchParams(location.search).get('game')||'home';
   const get=async u=>{const r=await fetch('/api/'+u,{headers:{authorization:token}});if(!r.ok)throw Error((await r.json()).error);return r};
   try{
+    const gfx=$('gfx');try{gfx.value=localStorage.getItem('ueo_gfx')||'3'}catch{}gfx.addEventListener('change',()=>{try{localStorage.setItem('ueo_gfx',gfx.value)}catch{}});gfx.onchange?.({target:gfx});
     say('Loading your avatar…');const user=await(await get('me')).json();
     $('name').value=user.name;Object.assign(colors,user.avatar);removeAvatar(me);me=makeAvatar(user.name,{...colors});hold();
     say('Loading the game…');let g={title:'Happy Home',by:'UeosSandbox'};
