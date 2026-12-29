@@ -1,13 +1,11 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),clean=require('./filter'),{WebSocketServer}=require('ws');
-const DIR=process.env.DATA_DIR||path.join(__dirname,'data'),DB=path.join(DIR,'db.json');
-fs.mkdirSync(path.join(DIR,'games'),{recursive:true});
-const db=fs.existsSync(DB)?JSON.parse(fs.readFileSync(DB)):{users:{},sessions:{},games:{}};
-db.pending||={};
+const store=require('./store');
+let db,dirty=false;
+const save=()=>{dirty=true};
 const ADMIN='u_urielsandbox',ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'',rooms=new Map();
 const isAdmin=k=>k===ADMIN&&!!db.users[k]?.admin,isMod=k=>isAdmin(k)||!!db.users[k]?.mod;
 const role=k=>isAdmin(k)?'Admin':db.users[k].mod?'Moderator':'Player';
 const image=(d,max)=>typeof d==='string'&&d.length<max&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d)?d:fail('Use a smaller PNG or JPG picture');
-const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)};
 const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined,fail=(msg,code=400)=>{throw Object.assign(Error(msg),{code})};
 const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex'),tries=new Map();
 const session=k=>{const t=crypto.randomBytes(24).toString('hex');db.sessions[t]=k;save();return{token:t}};
@@ -34,7 +32,7 @@ async function api(req,url){
   }
   const key=own(db.sessions,req.headers.authorization||''),me=key&&db.users[key];
   const file=p.match(/^\/api\/games\/(\w+)\/file$/);
-  if(file){const g=own(db.games,file[1]);if(!g)fail('Not found',404);return{raw:fs.readFileSync(path.join(DIR,'games',file[1]))}}
+  if(file){const g=own(db.games,file[1]);if(!g)fail('Not found',404);return{raw:await store.getFile(file[1])}}
   if(p==='/api/games'&&!post)return Object.entries(db.games).map(([id,g])=>({id,title:g.title,by:g.by,file:g.file,thumb:g.thumb||'',likes:Object.values(g.votes).filter(v=>v===1).length,dislikes:Object.values(g.votes).filter(v=>v===-1).length,mine:own(g.votes,key)||0}));
   if(!me)fail('Log in first',401);
   const queue=(type,data,game)=>{for(const[i,x]of Object.entries(db.pending))if(x.owner===key&&x.type===type&&x.game===game)delete db.pending[i];
@@ -64,8 +62,8 @@ async function api(req,url){
     const ext=String(b.file||'').toLowerCase().match(/\.(brk|rbxl|rbxlx)$/);
     if(!ext||typeof b.data!=='string'||!b.data)fail('Choose a .brk, .rbxl or .rbxlx file');
     if(Object.values(db.games).filter(g=>g.by===me.name).length>=20)fail('Limit is 20 games');
-    const data=Buffer.from(b.data,'base64');if(data.length>10e6)fail('File too big (10 MB max)');
-    const id=crypto.randomBytes(6).toString('hex');fs.writeFileSync(path.join(DIR,'games',id),data);
+    const data=Buffer.from(b.data,'base64');if(data.length>7e6)fail('File too big (7 MB max)');
+    const id=crypto.randomBytes(6).toString('hex');await store.putFile(id,data);
     db.games[id]={title:clean(String(b.title||'Untitled').slice(0,50)),by:me.name,file:'place'+ext[0],votes:{}};
   }else if(p==='/api/vote'){
     const g=own(db.games,String(b.id));if(!g)fail('Not found',404);
@@ -84,6 +82,7 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://x');
     if(url.pathname.startsWith('/api/')){
       const out=await api(req,url);
+      if(dirty){await store.save(db);dirty=false}
       res.writeHead(200,{'content-type':out.raw?'application/octet-stream':'application/json'});return res.end(out.raw||JSON.stringify(out));
     }
     const name=url.pathname==='/game.html'?'game.html':'index.html';
@@ -103,4 +102,4 @@ wss.on('connection',(ws,req)=>{
   ws.on('close',()=>{socks.delete(id);if(rooms.get(id)?.ws===ws)rooms.delete(id);peers.forEach(to=>send(to,{from:id,k:'bye'}))});
 });
 setInterval(()=>wss.clients.forEach(ws=>{if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}),30000);
-server.listen(process.env.PORT||3000,()=>console.log('Open http://localhost:'+(process.env.PORT||3000)));
+store.load().then(loaded=>{db=loaded;server.listen(process.env.PORT||3000,()=>console.log('Open http://localhost:'+(process.env.PORT||3000)));}).catch(e=>{console.error('Could not start:',e.message);process.exit(1)});

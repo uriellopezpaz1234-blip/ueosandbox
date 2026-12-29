@@ -1,1 +1,1 @@
-{"name":"ueosandbox","private":true,"scripts":{"start":"node server.js"},"dependencies":{"ws":"8.18.3"},"engines":{"node":">=18"}}
+{"name":"ueosandbox","private":true,"scripts":{"start":"node server.js"},"dependencies":{"firebase-admin":"13.10.0","ws":"8.18.3"},"engines":{"node":">=18"}}
