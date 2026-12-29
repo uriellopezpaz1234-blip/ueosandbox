@@ -1,0 +1,88 @@
+/* 3D avatars for the website (generated from the game) */
+const avatarView=(()=>{
+const clean=x=>x,tagTex=()=>null,scene={add(){}};
+const renderer={capabilities:{getMaxAnisotropy:()=>1}};
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+scene.background=canvasTex(4,256,g=>{const s=g.createLinearGradient(0,0,0,256);s.addColorStop(0,'#aefcff');s.addColorStop(.2,'#fffdd0');s.addColorStop(.3,'#9aa6b8');s.addColorStop(1,'#39445c');g.fillStyle=s;g.fillRect(0,0,4,256)});
+scene.add(new THREE.HemisphereLight(0xffffff,0x777788,.6));
+const sun=new THREE.DirectionalLight(0xffffff,.65);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:300});scene.add(sun,sun.target);
+
+/* ---------- players ---------- */
+const defaults={head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff'};
+const imgs={};
+function faceTex(col,face){return canvasTex(128,128,g=>{
+  g.fillStyle=col;g.fillRect(0,0,128,128);g.strokeStyle=g.fillStyle='#000';g.lineWidth=8;g.lineCap='round';
+  const line=(...v)=>{g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)g.lineTo(v[i],v[i+1]);g.stroke()};
+  if(face==='shocked'){for(const x of[40,88]){g.beginPath();g.arc(x,48,10,0,7);g.fill()}g.beginPath();g.arc(64,95,17,0,7);g.stroke();return}
+  g.fillRect(36,34,9,34);g.fillRect(80,34,9,34);
+  if(face==='sad')line(28,104,44,88,84,88,100,104);
+  else if(face==='angry'){line(24,22,52,34);line(104,22,76,34);line(32,100,96,100)}
+  else line(24,86,28,101,100,101,104,86);
+  if(face==='female'){line(36,38,24,28);line(89,38,104,28);g.strokeStyle='#c2185b';line(44,101,64,108,84,101)}
+})}
+/* template rectangles in box face order: +x(left) -x(right) top bottom front back */
+const UV={torso:[[361,74,64,128],[165,74,64,128],[231,8,128,64],[231,204,128,64],[231,74,128,128],[427,74,128,128]],
+  rlimb:[[19,355,64,128],[151,355,64,128],[217,289,64,64],[217,485,64,64],[217,355,64,128],[85,355,64,128]],
+  llimb:[[374,355,64,128],[506,355,64,128],[308,289,64,64],[308,485,64,64],[308,355,64,128],[440,355,64,128]]};
+function skin(col,uv,urls){
+  if(!urls.some(u=>u))return mat(col);
+  return UV[uv].map(([x,y,w,h])=>{
+    let t;const draw=g=>{g.fillStyle=col;g.fillRect(0,0,w,h);for(const u of urls){const i=u&&imgs[u];if(i?.complete&&i.width){const k=i.width/585,j=i.height/559;g.drawImage(i,x*k,y*j,w*k,h*j,0,0,w,h)}}};
+    t=canvasTex(w,h,draw);
+    for(const u of urls){if(!u)continue;if(!imgs[u]){imgs[u]=new Image();imgs[u].src=u}
+      if(!imgs[u].complete)imgs[u].addEventListener('load',()=>{draw(t.image.getContext('2d'));t.needsUpdate=true})}
+    return new THREE.MeshLambertMaterial({map:t})});
+}
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function makeAvatar(name,col){
+  const g=new THREE.Group();
+  const box=(w,h,d,x,y,m,to=g,geo=new THREE.BoxGeometry(w,h,d))=>{const b=new THREE.Mesh(geo,m);b.position.set(x,y,0);b.castShadow=b.receiveShadow=true;to.add(b)};
+  const limb=(px,py,x,y,m)=>{const j=new THREE.Group();j.position.set(px,py,0);box(1,2,1,x,y,m,j);g.add(j);return j};
+  const tg=new THREE.BoxGeometry(2,2,1,1,4,1);
+  if(col.body==='girl'){const v=tg.attributes.position;for(let i=0;i<v.count;i++){const y=v.getY(i);v.setX(i,v.getX(i)*(y>.3?.96:y>-.3?.68:y>-.8?.8:.95))}tg.computeVertexNormals()}
+  box(2,2,1,0,3,skin(col.torso,'torso',[col.pants,col.shirt]),g,tg);
+  const limbs=[limb(-1,3.5,-.5,-.5,skin(col.rarm,'rlimb',[col.shirt])),limb(1,3.5,.5,-.5,skin(col.larm,'llimb',[col.shirt])),
+    limb(-1,2,.5,-1,skin(col.legs,'rlimb',[col.pants])),limb(1,2,-.5,-1,skin(col.legs,'llimb',[col.pants]))];
+  const h=mat(col.head),f=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face)});
+  box(1.4,1.4,1.4,0,4.7,[h,h,h,h,f,h]);
+  const shape=new THREE.Shape([[0,0],[1.5,1.6],[4,2],[3.2,.9],[3.6,.4],[2.6,0],[2.9,-.6],[1.6,-.5],[1.5,-1.2]].map(v=>new THREE.Vector2(v[0],v[1])));
+  const wings=[1,-1].map(d=>{const w=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshLambertMaterial({color:'#f4f6ff',side:THREE.DoubleSide}));w.position.set(d*.2,3.4,-.6);w.scale.x=d;w.castShadow=true;w.visible=false;g.add(w);return w});
+  const tag=new THREE.Mesh(new THREE.PlaneGeometry(8,3),new THREE.MeshBasicMaterial({map:tagTex(clean(name)),transparent:true,alphaTest:.1,depthWrite:false}));
+  scene.add(g,tag);
+  return{g,tag,name,col,limbs,wings,state:0};
+}
+function makeHat(kind){
+  const g=new THREE.Group(),C=THREE.CylinderGeometry;
+  const add=(geo,color,y,x=0,z=0)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color,shininess:25}));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  const dome=(r,color)=>add(new THREE.SphereGeometry(r,32,16,0,Math.PI*2,0,Math.PI/2),color,-.15);
+  if(kind==='cap'){dome(1,'#d63a2f');add(new THREE.BoxGeometry(1.2,.12,.8),'#a82a22',-.1,0,1.15);add(new THREE.SphereGeometry(.13,12,8),'#ffffff',.86)}
+  if(kind==='beanie'){dome(1,'#2f7d8c');add(new C(1.03,1.03,.3,32),'#1f5661',0);add(new THREE.SphereGeometry(.28,16,12),'#f2f2f2',.95)}
+  if(kind==='tophat'){add(new C(1.25,1.25,.12,32),'#1c1c22',0);add(new C(.75,.72,1.3,32),'#1c1c22',.7);add(new C(.76,.75,.25,32),'#b32235',.2)}
+  if(kind==='cowboy'){add(new C(1.55,1.4,.14,32),'#8a5a2b',0);add(new C(.6,.85,.85,32),'#9a6a35',.45);add(new C(.82,.84,.18,32),'#3b2413',.18)}
+  if(kind==='wizard'){add(new C(1.35,1.35,.1,32),'#3b2f91',0);add(new THREE.ConeGeometry(.9,2.3,32),'#4a3bb5',1.15);add(new THREE.OctahedronGeometry(.22),'#ffd54a',.8,0,.66)}
+  if(kind==='party'){add(new THREE.ConeGeometry(.6,1.6,32),'#ff5fa2',.8);add(new THREE.SphereGeometry(.2,12,8),'#ffe066',1.65)}
+  if(kind==='crown'){add(new C(.85,.85,.45,32,1,true),'#ffc928',.2).material.side=THREE.DoubleSide;for(let i=0;i<8;i++){const a=i*Math.PI/4;add(new THREE.ConeGeometry(.18,.5,8),'#ffc928',.65,Math.sin(a)*.83,Math.cos(a)*.83)}add(new THREE.OctahedronGeometry(.17),'#e0245e',.22,0,.88)}
+  return g;
+}
+
+let gl=null,stage,cam;
+function setup(){
+  gl=new THREE.WebGLRenderer({antialias:true,alpha:true});stage=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,.8,.1,100);
+  cam.position.set(0,4.6,16);cam.lookAt(0,3.6,0);stage.add(new THREE.HemisphereLight('#ffffff','#556677',.62));
+  const sun=new THREE.DirectionalLight('#fff4e0',.42);sun.position.set(4,8,10);stage.add(sun);
+}
+return function(col,w,h){
+  const out=document.createElement('canvas');out.width=w*2;out.height=h*2;out.style.cssText=`width:${w}px;height:${h}px;cursor:grab;touch-action:none;display:block;background:linear-gradient(#cfe2f7,#8fa9c8);border-radius:4px`;
+  if(!window.THREE)return out;
+  try{if(!gl)setup()}catch{return out}
+  const a=makeAvatar('',{head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col});
+  if(col.hat&&col.hat!=='none'){const hat=makeHat(col.hat);hat.position.y=5.4;a.g.add(hat)}
+  a.g.rotation.y=.45;const g2=out.getContext('2d');
+  const draw=()=>{stage.add(a.g);gl.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.render(stage,cam);g2.clearRect(0,0,w*2,h*2);g2.drawImage(gl.domElement,0,0);stage.remove(a.g)};
+  draw();setTimeout(draw,300);setTimeout(draw,1500);
+  let x=null;out.onpointerdown=e=>{x=e.clientX;out.setPointerCapture(e.pointerId)};out.onpointerup=()=>x=null;
+  out.onpointermove=e=>{if(x!==null){a.g.rotation.y+=(e.clientX-x)*.02;x=e.clientX;draw()}};
+  return out;
+};
+})();
