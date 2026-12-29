@@ -35,6 +35,7 @@ async function api(req,url){
     checkBan(k,ipOf(req));
     return session(k);
   }
+  if(p==='/api/news'&&!post)return db.news.current||{};
   const key=own(db.sessions,req.headers.authorization||''),me=key&&db.users[key];
   const file=p.match(/^\/api\/games\/(\w+)\/file$/);
   if(file){const g=own(db.games,file[1]);if(!g)fail('Not found',404);return{raw:await store.getFile(file[1])}}
@@ -69,6 +70,9 @@ async function api(req,url){
     const id=String(b.id),g=own(db.games,id);if(!g)fail('Not found',404);
     if(g.by!==me.name&&!isMod(key))fail('Not allowed',403);
     delete db.games[id];for(const[i,x]of Object.entries(db.pending))if(x.game===id)delete db.pending[i];await store.removeFile(id);
+  }else if(p==='/api/news'){
+    if(!isAdmin(key))fail('Admin only',403);const text=String(b.text||'').trim().slice(0,200);
+    if(!text)delete db.news.current;else{if(!['warning','alert','important'].includes(b.level))fail('Bad type');db.news.current={level:b.level,text}}
   }else if(p==='/api/ack'){me.warnings=[]}
   else if(p==='/api/punish'){
     if(!(b.action==='warn'?isMod(key):isAdmin(key)))fail('Not allowed',403);

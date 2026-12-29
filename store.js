@@ -1,7 +1,7 @@
 /* Data lives in Firebase Realtime Database when it is configured, otherwise in local files (for testing on your PC). */
 const fs=require('fs'),path=require('path');
-const KINDS=['users','sessions','games','pending','bans'],key=process.env.FIREBASE_SERVICE_ACCOUNT,url=process.env.FIREBASE_DB_URL;
-const empty=()=>({users:{},sessions:{},games:{},pending:{},bans:{}});
+const KINDS=['users','sessions','games','pending','bans','news'],key=process.env.FIREBASE_SERVICE_ACCOUNT,url=process.env.FIREBASE_DB_URL;
+const empty=()=>({users:{},sessions:{},games:{},pending:{},bans:{},news:{}});
 if(key&&url){
   const {initializeApp,cert}=require('firebase-admin/app'),{getDatabase}=require('firebase-admin/database');
   initializeApp({credential:cert(JSON.parse(key)),databaseURL:url});
