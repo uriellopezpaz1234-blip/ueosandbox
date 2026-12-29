@@ -38,7 +38,8 @@ const views={
     const publish=button('Publish',async()=>{const f=file.files[0];if(!f||f.size>7e6)throw Error('Choose a place file up to 7 MB');
       const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]||'');r.readAsDataURL(f)});
       await api('games',{title:title.value,file:f.name,data});await render()});
-    const tile=(g,href)=>{const t=el('div',{className:'thumb'},g.thumb?'':'UeosSandbox');if(g.thumb)t.style.backgroundImage=`url(${g.thumb})`;
+    const tile=(g,href)=>{const t=el('div',{className:'thumb'},g.thumb?'':g.rejected?'Rejected Thumbnail by Moderators':'UeosSandbox');
+      if(g.rejected)t.style.cssText='background:#4a4a4a;color:#fff;font-weight:700;text-align:center;padding:8px';if(g.thumb)t.style.backgroundImage=`url(${g.thumb})`;
       return card(t,el('h3',{textContent:g.title}),el('div',{textContent:'By '+g.by}),el('a',{className:'btn',href,textContent:'▶ Play'}))};
     const list=(await api('games')).map(g=>{const c=tile(g,'/game.html?game='+g.id);
       c.append(el('br'),act('👍 '+g.likes,'vote',{id:g.id,vote:g.mine===1?0:1}),act('👎 '+g.dislikes,'vote',{id:g.id,vote:g.mine===-1?0:-1}));
