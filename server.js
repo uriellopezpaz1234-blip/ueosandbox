@@ -7,9 +7,11 @@ const isAdmin=k=>k===ADMIN&&!!db.users[k]?.admin,isMod=k=>isAdmin(k)||!!db.users
 const role=k=>isAdmin(k)?'Admin':db.users[k].mod?'Moderator':'Player';
 const image=(d,max)=>typeof d==='string'&&d.length<max&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d)?d:fail('Use a smaller PNG or JPG picture');
 const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined,fail=(msg,code=400)=>{throw Object.assign(Error(msg),{code})};
-const hash=(p,salt)=>crypto.scryptSync(p,salt,32).toString('hex'),tries=new Map();
-const session=k=>{const t=crypto.randomBytes(24).toString('hex');db.sessions[t]=k;save();return{token:t}};
-const read=req=>new Promise((ok,no)=>{let n=0;const a=[];req.on('data',d=>{n+=d.length;if(n>15e6){req.destroy();no(Error('File too big (10 MB max)'))}else a.push(d)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(a)||'{}'))}catch{no(Error('Bad request'))}})});
+const hash=(p,salt)=>new Promise((ok,no)=>crypto.scrypt(p,salt,32,(e,k)=>e?no(e):ok(k.toString('hex'))));
+const hits=new Map();setInterval(()=>hits.clear(),600000).unref();
+function limit(key,max,ms){const now=Date.now();let h=hits.get(key);if(!h||now>h.end){if(hits.size>50000)hits.clear();hits.set(key,h={n:0,end:now+ms})}if(++h.n>max)fail('Too many requests, slow down',429)}
+const session=k=>{for(const t of Object.keys(db.sessions).filter(t=>db.sessions[t]===k).slice(0,-4))delete db.sessions[t];const t=crypto.randomBytes(24).toString('hex');db.sessions[t]=k;save();return{token:t}};
+const read=req=>new Promise((ok,no)=>{let n=0;const a=[];req.on('data',d=>{n+=d.length;if(n>(req.url==='/api/games'?1e7:8e5)){req.destroy();no(Error('File too big (10 MB max)'))}else a.push(d)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(a)||'{}'))}catch{no(Error('Bad request'))}})});
 
 const ipOf=req=>crypto.createHash('sha256').update(String(req.headers['cf-connecting-ip']||req.headers['true-client-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0]||req.socket.remoteAddress)).digest('hex').slice(0,24);
 /* bans never apply to the owner's admin account */
@@ -17,20 +19,21 @@ const checkBan=(k,ip)=>{if(isAdmin(k))return;const why=db.users[k]?.banned||db.b
 async function api(req,url){
   const p=url.pathname,post=req.method==='POST',b=post?await read(req):{};
   if(post&&(p==='/api/signup'||p==='/api/login')){
-    const ip=req.socket.remoteAddress,now=Date.now(),hits=(tries.get(ip)||[]).filter(t=>now-t<60000);
-    if(hits.length>=30)fail('Too many tries, wait a minute',429);tries.set(ip,[...hits,now]);
+    limit('auth '+ipOf(req),20,60000);
     const name=String(b.name||''),pass=String(b.password||''),k='u_'+name.toLowerCase();
     if(p==='/api/signup'){
+      limit('signup '+ipOf(req),5,3600000);
       if(!/^\w{3,20}$/.test(name)||clean(name)!==name)fail('Pick another name (3-20 letters, numbers, _)');
       if(pass.length<8||pass.length>100)fail('Password needs 8-100 characters');
       if(own(db.users,k))fail('Name is taken');
       checkBan(k,ipOf(req));
       if(k===ADMIN&&(!ADMIN_PASSWORD||pass!==ADMIN_PASSWORD))fail('This name is reserved for the owner');
       const salt=crypto.randomBytes(16).toString('hex');
-      db.users[k]={name,salt,hash:hash(pass,salt),avatar:{},friends:[],requests:[],admin:k===ADMIN};save();return session(k);
+      db.users[k]={name,salt,hash:await hash(pass,salt),avatar:{},friends:[],requests:[],admin:k===ADMIN};save();return session(k);
     }
     const u=own(db.users,k);
-    if(!u||hash(pass.slice(0,100),u.salt)!==u.hash)fail('Wrong name or password');
+    limit('login '+ipOf(req)+' '+k,8,600000);
+    if(!u||await hash(pass.slice(0,100),u.salt)!==u.hash)fail('Wrong name or password');
     if(k===ADMIN&&ADMIN_PASSWORD&&pass===ADMIN_PASSWORD)u.admin=true;
     checkBan(k,ipOf(req));
     return session(k);
@@ -50,8 +53,9 @@ async function api(req,url){
   if(p==='/api/room'){
     const g=String(url.searchParams.get('game'));if(g!=='home'&&!own(db.games,g))fail('Game not found',404);
     const code=g.toUpperCase(),r=rooms.get('ueosandbox-'+code),host=!r||(!r.ws&&Date.now()-r.at>30000);
-    if(host)rooms.set('ueosandbox-'+code,{at:Date.now()});return{code,host};
+    if(host)rooms.set('ueosandbox-'+code,{at:Date.now(),user:key});return{code,host};
   }
+  if(p==='/api/logout'){delete db.sessions[req.headers.authorization];save();return{ok:true}}
   if(p==='/api/me')return{warnings:me.warnings||[],role:role(key),name:me.name,avatar:me.avatar,friends:me.friends.map(f=>db.users[f].name),requests:me.requests.map(f=>db.users[f].name)};
   if(!post)fail('Not found',404);
   if(p==='/api/avatar'){for(const part of['head','torso','larm','rarm','legs'])if(/^#[0-9a-f]{6}$/i.test(b[part]))me.avatar[part]=b[part];
@@ -105,28 +109,41 @@ async function api(req,url){
 }
 const server=http.createServer(async(req,res)=>{
   try{
+    res.setHeader('x-content-type-options','nosniff');res.setHeader('x-frame-options','DENY');res.setHeader('referrer-policy','no-referrer');
+    res.setHeader('strict-transport-security','max-age=31536000');
+    res.setHeader('content-security-policy',"default-src 'self';script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self' https://api.ipapi.is;object-src 'none';base-uri 'none';form-action 'self';frame-ancestors 'none'");
+    limit('all '+ipOf(req),600,60000);
     const url=new URL(req.url,'http://x');
     if(url.pathname.startsWith('/api/')){
       const out=await api(req,url);
       if(dirty){await store.save(db);dirty=false}
       res.writeHead(200,{'content-type':out.raw?'application/octet-stream':'application/json'});return res.end(out.raw||JSON.stringify(out));
     }
-    const name=url.pathname==='/game.html'?'game.html':'index.html';
-    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
+    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js'}[url.pathname]||'index.html';
+    res.writeHead(200,{'content-type':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
   }catch(e){if(!res.headersSent)res.writeHead(typeof e.code==='number'?e.code:400,{'content-type':'application/json'});res.end(JSON.stringify({error:e.message}))}
 });
 /* multiplayer: the server passes messages between players */
 const socks=new Map(),wss=new WebSocketServer({server,path:'/ws',maxPayload:8e6});
 wss.on('connection',(ws,req)=>{
-  const q=new URL(req.url,'http://x').searchParams,id=String(q.get('id'));
-  if(!own(db.sessions,q.get('token')||'')||!/^[\w-]{4,40}$/.test(id)||socks.has(id))return ws.close();
-  ws.user=db.sessions[q.get('token')];try{checkBan(ws.user,ipOf(req))}catch{return ws.close()}
-  if(id.startsWith('ueosandbox-'))rooms.set(id,{ws});socks.set(id,ws);ws.alive=true;ws.on('pong',()=>ws.alive=true);
-  const peers=new Set(),send=(to,m)=>{const t=socks.get(to);if(t?.readyState===1)t.send(JSON.stringify(m))};
-  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
-    if(!m||!['hello','welcome','d','bye'].includes(m.k))return;peers.add(m.to);send(m.to,{from:id,k:m.k,s:m.s})});
   ws.on('error',()=>{});
-  ws.on('close',()=>{socks.delete(id);if(rooms.get(id)?.ws===ws)rooms.delete(id);peers.forEach(to=>send(to,{from:id,k:'bye'}))});
+  const q=new URL(req.url,'http://x').searchParams,id=String(q.get('id')),token=q.get('token')||'',ip=ipOf(req);
+  const user=own(db.sessions,token),host=id.startsWith('ueosandbox-'),all=[...wss.clients];
+  try{limit('ws '+ip,30,60000);if(!user)fail('login');checkBan(user,ip)}catch{return ws.close()}
+  if(!/^[\w-]{4,40}$/.test(id)||socks.has(id)||all.filter(w=>w.ip===ip).length>=8||all.filter(w=>w.user===user).length>=3)return ws.close();
+  if(host){const r=rooms.get(id);if(!r||r.ws||r.user!==user)return ws.close();rooms.set(id,{ws,user})}
+  ws.ip=ip;ws.user=user;ws.peers=new Set();socks.set(id,ws);ws.alive=true;ws.on('pong',()=>ws.alive=true);
+  const send=(to,m)=>{const t=socks.get(to);if(t?.readyState===1&&t.bufferedAmount<3e7)t.send(JSON.stringify(m))};
+  let count=0,since=Date.now();
+  ws.on('message',raw=>{
+    const now=Date.now();if(now-since>1000){since=now;count=0}
+    if(++count>(host?1500:120)||(!host&&raw.length>7e5))return ws.close();
+    let m;try{m=JSON.parse(raw)}catch{return}
+    if(!m||!['hello','welcome','d','bye'].includes(m.k))return;
+    if(m.k==='hello'){const h=socks.get(m.to);if(host||!String(m.to).startsWith('ueosandbox-')||!h||h.peers.size>=30)return;ws.peers.add(m.to);h.peers.add(id)}
+    if(ws.peers.has(m.to))send(m.to,{from:id,k:m.k,s:m.s})});
+  ws.on('close',()=>{socks.delete(id);if(rooms.get(id)?.ws===ws)rooms.delete(id);ws.peers.forEach(to=>{socks.get(to)?.peers.delete(id);send(to,{from:id,k:'bye'})})});
 });
 setInterval(()=>wss.clients.forEach(ws=>{if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}),30000);
-store.load().then(loaded=>{db=loaded;server.listen(process.env.PORT||3000,()=>console.log('Open http://localhost:'+(process.env.PORT||3000)));}).catch(e=>{console.error('Could not start:',e.message);process.exit(1)});
+store.load().then(loaded=>{db=loaded;server.requestTimeout=60000;server.headersTimeout=15000;server.maxConnections=1000;
+server.listen(process.env.PORT||3000,()=>console.log('Open http://localhost:'+(process.env.PORT||3000)));}).catch(e=>{console.error('Could not start:',e.message);process.exit(1)});
