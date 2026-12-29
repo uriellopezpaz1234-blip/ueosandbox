@@ -1,7 +1,7 @@
 /* Data lives in Firebase Realtime Database when it is configured, otherwise in local files (for testing on your PC). */
 const fs=require('fs'),path=require('path');
-const KINDS=['users','sessions','games','pending'],key=process.env.FIREBASE_SERVICE_ACCOUNT,url=process.env.FIREBASE_DB_URL;
-const empty=()=>({users:{},sessions:{},games:{},pending:{}});
+const KINDS=['users','sessions','games','pending','bans'],key=process.env.FIREBASE_SERVICE_ACCOUNT,url=process.env.FIREBASE_DB_URL;
+const empty=()=>({users:{},sessions:{},games:{},pending:{},bans:{}});
 if(key&&url){
   const {initializeApp,cert}=require('firebase-admin/app'),{getDatabase}=require('firebase-admin/database');
   initializeApp({credential:cert(JSON.parse(key)),databaseURL:url});
@@ -24,6 +24,7 @@ if(key&&url){
       });
       queue=run.catch(()=>{});return run;
     },
+    removeFile:id=>root.child('files/'+id).set(null),
     putFile:(id,data)=>root.child('files/'+id).set(data.toString('base64')),
     async getFile(id){return Buffer.from((await root.child('files/'+id).once('value')).val()||'','base64')}
   };
@@ -34,6 +35,7 @@ if(key&&url){
   module.exports={
     async load(){return Object.assign(empty(),fs.existsSync(DB)?JSON.parse(fs.readFileSync(DB)):{})},
     async save(db){fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB)},
+    async removeFile(id){fs.rmSync(path.join(DIR,'games',id),{force:true})},
     async putFile(id,data){fs.writeFileSync(path.join(DIR,'games',id),data)},
     async getFile(id){return fs.readFileSync(path.join(DIR,'games',id))}
   };
