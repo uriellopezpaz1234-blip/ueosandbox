@@ -280,7 +280,6 @@ function realSky(){
 }
 function happyHome(x,z){
   house(x,z,'#f2d16b','#b8322a');
-  block(x,3.7,z+5.6,.2,7,.2,'#6b3f1d',false);
   for(const d of[-1,1]){block(x+d*4.5,4.5,z+6.05,2.6,2.6,.15,'#8fd3ff',false);block(x+d*4.5,4.5,z+6.15,.2,2.6,.1,'#ffffff',false);block(x+d*4.5,4.5,z+6.15,2.6,.2,.1,'#ffffff',false)}
   block(x+4,12,z-2,2,5,2,'#8a4b38',false);
   block(x,.05,z+13,4,.1,13,'#b9b9b9',false);
@@ -1029,13 +1028,40 @@ function makeFx(){
   const blur=shader({t:{value:null},d:{value:new THREE.Vector2()},cut:{value:0}},`uniform sampler2D t;uniform vec2 d;uniform float cut;
     void main(){vec3 s=vec3(0.);float n=0.;for(int i=-6;i<=6;i++){float w=exp(-float(i*i)/18.);
     s+=max(texture2D(t,v+d*float(i)).rgb-cut,0.)*w;n+=w;}gl_FragColor=vec4(s/n,1.);}`);
-  const mix=shader({t:{value:main.texture},z:{value:main.depthTexture},g:{value:b.texture},near:{value:.1},far:{value:8000},asp:{value:1},sunUv:{value:new THREE.Vector2()},sunOn:{value:0}},
-  `uniform sampler2D t,z,g;uniform float near,far,asp,sunOn;uniform vec2 sunUv;
+  /* SSAO from depth only: view position and normal are rebuilt from the depth buffer */
+  const aoA=rt(),aoB=rt();
+  const ao=shader({z:{value:main.depthTexture},proj:{value:new THREE.Matrix4()},inv:{value:new THREE.Matrix4()},px:{value:new THREE.Vector2()}},
+  `uniform sampler2D z;uniform mat4 proj,inv;uniform vec2 px;
+    vec3 pos(vec2 p){vec4 q=inv*vec4(p*2.-1.,texture2D(z,p).x*2.-1.,1.);return q.xyz/q.w;}
+    void main(){
+      if(texture2D(z,v).x>.99999){gl_FragColor=vec4(1.);return;}
+      vec3 P=pos(v),r=pos(v+vec2(px.x,0.))-P,l=P-pos(v-vec2(px.x,0.)),u=pos(v+vec2(0.,px.y))-P,d=P-pos(v-vec2(0.,px.y));
+      vec3 N=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
+      float rnd=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      vec3 T=normalize(cross(abs(N.y)<.99?vec3(0.,1.,0.):vec3(1.,0.,0.),N)),B=cross(N,T);
+      /* radius in world units, capped so it stays small on screen when the camera is close */
+      float R=min(.9,-P.z*.12),bias=.025+(-P.z)*.0015,occ=0.;
+      for(int i=0;i<32;i++){
+        float n=float(i),a=n*2.39996+rnd*6.2832,h=(n+.5)/32.,k=fract(n*.618034+rnd);
+        vec3 S=P+(T*cos(a)*sqrt(h)+B*sin(a)*sqrt(h)+N*sqrt(1.-h))*R*mix(.1,1.,k*k);
+        vec4 c=proj*vec4(S,1.);vec2 q=c.xy/c.w*.5+.5;
+        float gap=pos(q).z-S.z;
+        /* range check: things far in front of the surface cast no halo */
+        occ+=step(bias,gap)*(1.-smoothstep(R*.6,R*1.2,pos(q).z-P.z));
+      }
+      gl_FragColor=vec4(vec3(clamp(1.-occ/32.*1.25,0.,1.)),1.);}`);
+  const bi=shader({t:{value:null},z:{value:main.depthTexture},dir:{value:new THREE.Vector2()},near:{value:.1},far:{value:8000}},
+  `uniform sampler2D t,z;uniform vec2 dir;uniform float near,far;
     float depth(vec2 p){return near*far/(far-texture2D(z,p).x*(far-near));}
-    void main(){vec3 c=texture2D(t,v).rgb;float d=depth(v),occ=0.,r=clamp(.9/d,.003,.07);
-      for(int i=0;i<16;i++){float n=float(i),q=n*2.39996;vec2 o=vec2(cos(q)/asp,sin(q))*r*sqrt((n+.5)/16.);
-        float k=d-(depth(v+o)+depth(v-o))*.5;occ+=smoothstep(.03+d*.002,.3,k)*(1.-smoothstep(.9,2.,k));}
-      c*=1.-min(occ/16.*1.8,.55)*(1.-smoothstep(70.,180.,d));
+    void main(){float d=depth(v),sum=0.,total=0.;
+      for(int i=-4;i<=4;i++){vec2 p=v+dir*float(i);
+        float w=exp(-float(i*i)/10.)*exp(-abs(depth(p)-d)*25./(1.+d*.3));sum+=texture2D(t,p).r*w;total+=w;}
+      gl_FragColor=vec4(vec3(sum/total),1.);}`);
+  const mix=shader({aoMap:{value:aoB.texture},t:{value:main.texture},z:{value:main.depthTexture},g:{value:b.texture},near:{value:.1},far:{value:8000},asp:{value:1},sunUv:{value:new THREE.Vector2()},sunOn:{value:0}},
+  `uniform sampler2D t,z,g,aoMap;uniform float near,far,asp,sunOn;uniform vec2 sunUv;
+    float depth(vec2 p){return near*far/(far-texture2D(z,p).x*(far-near));}
+    void main(){vec3 c=texture2D(t,v).rgb;float d=depth(v);
+      c*=mix(texture2D(aoMap,v).r,1.,smoothstep(60.,160.,d));
       c=mix(c,vec3(.66,.78,.92),(1.-exp(-d*.0016))*step(d,far*.5));
       c+=texture2D(g,v).rgb*.6;
       vec2 p=v,st=(sunUv-v)/64.;float ray=0.,noise=fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);p+=st*noise;
@@ -1049,8 +1075,12 @@ function makeFx(){
   return()=>{
     renderer.getDrawingBufferSize(size);
     if(size.x!==w||size.y!==h){w=size.x;h=size.y;const s=Math.min(1.5,renderer.capabilities.maxTextureSize/Math.max(w,h));
-      main.setSize(w*s|0,h*s|0);a.setSize(w>>1,h>>1);b.setSize(w>>1,h>>1)}
+      main.setSize(w*s|0,h*s|0);aoA.setSize(w,h);aoB.setSize(w,h);a.setSize(w>>1,h>>1);b.setSize(w>>1,h>>1)}
     renderer.setRenderTarget(main);renderer.render(scene,camera);
+    ao.uniforms.proj.value.copy(camera.projectionMatrix);ao.uniforms.inv.value.copy(camera.projectionMatrixInverse);ao.uniforms.px.value.set(1/w,1/h);pass(ao,aoA);
+    const q=bi.uniforms;q.near.value=camera.near;q.far.value=camera.far;
+    q.t.value=aoA.texture;q.dir.value.set(1/w,0);pass(bi,aoB);q.t.value=aoB.texture;q.dir.value.set(0,1/h);pass(bi,aoA);
+    mix.uniforms.aoMap.value=aoA.texture;
     const u=blur.uniforms;u.t.value=main.texture;u.d.value.set(1.5/a.width,0);u.cut.value=.94;pass(blur,a);
     u.t.value=a.texture;u.d.value.set(0,1.5/a.height);u.cut.value=0;pass(blur,b);
     mix.uniforms.near.value=camera.near;mix.uniforms.far.value=camera.far;mix.uniforms.asp.value=camera.aspect;const sp=sun.position.clone().sub(sun.target.position).normalize(),front=sp.dot(camera.getWorldDirection(new V()));sp.multiplyScalar(500).add(camera.position).project(camera);
