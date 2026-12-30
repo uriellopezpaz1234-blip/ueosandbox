@@ -11,7 +11,7 @@ const hash=(p,salt)=>new Promise((ok,no)=>crypto.scrypt(p,salt,32,(e,k)=>e?no(e)
 const hits=new Map();setInterval(()=>hits.clear(),600000).unref();
 function limit(key,max,ms){const now=Date.now();let h=hits.get(key);if(!h||now>h.end){if(hits.size>50000)hits.clear();hits.set(key,h={n:0,end:now+ms})}if(++h.n>max)fail('Too many requests, slow down',429)}
 const session=k=>{for(const t of Object.keys(db.sessions).filter(t=>db.sessions[t]===k).slice(0,-4))delete db.sessions[t];const t=crypto.randomBytes(24).toString('hex');db.sessions[t]=k;save();return{token:t}};
-const read=req=>new Promise((ok,no)=>{let n=0;const a=[];req.on('data',d=>{n+=d.length;if(n>(req.url==='/api/games'?1e7:8e5)){req.destroy();no(Error('File too big (10 MB max)'))}else a.push(d)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(a)||'{}'))}catch{no(Error('Bad request'))}})});
+const read=req=>new Promise((ok,no)=>{let n=0;const a=[];req.on('data',d=>{n+=d.length;if(n>(req.url==='/api/games'?1e7:req.url==='/api/shop'?6e6:8e5)){req.destroy();no(Error('File too big (10 MB max)'))}else a.push(d)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(a)||'{}'))}catch{no(Error('Bad request'))}})});
 
 const ipOf=req=>crypto.createHash('sha256').update(String(req.headers['cf-connecting-ip']||req.headers['true-client-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0]||req.socket.remoteAddress)).digest('hex').slice(0,24);
 /* bans never apply to the owner's admin account */
@@ -40,7 +40,7 @@ async function api(req,url){
   }
   if(p==='/api/news'&&!post)return{...db.news.current,theme:db.news.theme?.name||'original'};
   const img=p.match(/^\/api\/img\/([a-f0-9]{12})$/);
-  if(img){if(!own(db.items,img[1]))fail('Not found',404);const raw=await store.getFile('item_'+img[1]);return{raw,type:raw[0]===0x89?'image/png':'image/jpeg'}}
+  if(img){if(!own(db.items,img[1]))fail('Not found',404);const raw=await store.getFile('item_'+img[1]);return{raw,type:raw[0]===0x89?'image/png':raw[0]===0x67?'model/gltf-binary':'image/jpeg'}}
   if(post){const out=await features.open({p,b,db,save,fail,own,limit,ip:ipOf(req),hash});if(out)return out}
   const key=own(db.sessions,req.headers.authorization||''),me=key&&db.users[key];
   const file=p.match(/^\/api\/games\/(\w+)\/file$/);
@@ -62,12 +62,12 @@ async function api(req,url){
     if(host)rooms.set('ueosandbox-'+code,{at:Date.now(),user:key});return{code,host};
   }
   if(p==='/api/logout'){delete db.sessions[req.headers.authorization];save();return{ok:true}}
-  if(p==='/api/me')return{hasEmail:!!me.email,warnings:me.warnings||[],role:role(key),name:me.name,avatar:me.avatar,friends:me.friends.map(f=>db.users[f].name),requests:me.requests.map(f=>db.users[f].name)};
+  if(p==='/api/me')return{bits:features.bits(me),hasEmail:!!me.email,warnings:me.warnings||[],role:role(key),name:me.name,avatar:me.avatar,friends:me.friends.map(f=>db.users[f].name),requests:me.requests.map(f=>db.users[f].name)};
   if(!post)fail('Not found',404);
   if(p==='/api/avatar'){for(const part of['head','torso','larm','rarm','legs'])if(/^#[0-9a-f]{6}$/i.test(b[part]))me.avatar[part]=b[part];
-    if(b.hat&&b.hat!==me.avatar.hat)delete me.avatar.hatImg;
+    if(b.hat==='none')delete me.avatar.hatImg;
     if(b.face&&b.face!==(me.avatar.face||'default'))delete me.avatar.faceImg;
-    if(['none','cap','beanie','tophat','cowboy','wizard','party','crown'].includes(b.hat))me.avatar.hat=b.hat;
+    if(b.hat==='none'){delete me.avatar.hat;delete me.avatar.hatModel}
     if(['default','sad','angry','shocked','female'].includes(b.face))me.avatar.face=b.face;
     if(['boy','girl'].includes(b.body))me.avatar.body=b.body;
     if(b.noclothes){me.avatar.shirt=me.avatar.pants='';delete me.avatar.faceImg;delete me.avatar.hatImg}}
@@ -119,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
   try{
     res.setHeader('x-content-type-options','nosniff');res.setHeader('x-frame-options','DENY');res.setHeader('referrer-policy','no-referrer');
     res.setHeader('strict-transport-security','max-age=31536000');
-    res.setHeader('content-security-policy',"default-src 'self';script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self' https://api.ipapi.is;object-src 'none';base-uri 'none';form-action 'self';frame-ancestors 'none'");
+    res.setHeader('content-security-policy',"default-src 'self';script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self' blob: data: https://api.ipapi.is;object-src 'none';base-uri 'none';form-action 'self';frame-ancestors 'none'");
     limit('all '+ipOf(req),600,60000);
     const url=new URL(req.url,'http://x');
     if(url.pathname.startsWith('/api/')){
@@ -153,5 +153,5 @@ wss.on('connection',(ws,req)=>{
   ws.on('close',()=>{socks.delete(id);if(rooms.get(id)?.ws===ws)rooms.delete(id);ws.peers.forEach(to=>{socks.get(to)?.peers.delete(id);send(to,{from:id,k:'bye'})})});
 });
 setInterval(()=>wss.clients.forEach(ws=>{if(!ws.alive)return ws.terminate();ws.alive=false;ws.ping()}),30000);
-store.load().then(loaded=>{db=loaded;server.requestTimeout=60000;server.headersTimeout=15000;server.maxConnections=1000;
+store.load().then(async loaded=>{db=loaded;if(features.migrate(db))await store.save(db);server.requestTimeout=60000;server.headersTimeout=15000;server.maxConnections=1000;
 server.listen(process.env.PORT||3000,()=>console.log('Open http://localhost:'+(process.env.PORT||3000)));}).catch(e=>{console.error('Could not start:',e.message);process.exit(1)});

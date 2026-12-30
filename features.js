@@ -26,6 +26,18 @@ exports.open=async({p,b,db,save,fail,own,limit,ip,hash})=>{
     u.hash=await hash(pass,u.salt);delete u.reset;for(const[t,v]of Object.entries(db.sessions))if(v===k)delete db.sessions[t];return{ok:true};
   }
 };
+/* one-time setup: hats are now bought with Bits, so everyone's hats come off */
+const BUILTIN={cap:50,beanie:50,party:40,cowboy:100,tophat:150,wizard:200,crown:500};
+exports.migrate=db=>{
+  if(db.news.hatsV2)return false;
+  Object.entries(BUILTIN).forEach(([shape,price],n)=>db.items['aaaa0000000'+n]={type:'hat',shape,name:shape,owner:'u_urielsandbox',ok:true,price});
+  for(const u of Object.values(db.users)){delete u.avatar.hat;delete u.avatar.hatImg;u.owned=(u.owned||[]).filter(i=>db.items[i]?.type!=='hat')}
+  db.news.hatsV2={done:true};return true;
+};
+exports.bits=u=>u.bits??100;
+const wearHat=(u,i,x)=>{const a=u.avatar,url=`/api/img/${i}`;delete a.hatImg;delete a.hatModel;delete a.hatScale;delete a.hatY;
+  if(x.model){a.hat='model';a.hatModel=url;a.hatScale=x.scale;a.hatY=x.y}else{a.hat=x.shape;if(x.img)a.hatImg=url}};
+const num=(v,min,max,d)=>Number.isFinite(+v)&&v!==''?Math.min(max,Math.max(min,+v)):d;
 /* logged in */
 exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean,hash,store,queue})=>{
   const name=k=>db.users[k]?.name||'?';
@@ -42,24 +54,38 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
     if(!MAIL.test(mail))fail('That email does not look right');
     if(await hash(String(b.password||'').slice(0,100),me.salt)!==me.hash)fail('Wrong password');
     me.email=mail;
+  }else if(p==='/api/daily'){
+    if(Date.now()-(me.daily||0)<864e5)fail('Come back tomorrow for more Bits');me.daily=Date.now();me.bits=(me.bits??100)+50;
+  }else if(p==='/api/give'){
+    if(!isAdmin(key))fail('Admin only',403);const u=own(db.users,'u_'+String(b.name||'').toLowerCase());if(!u)fail('No such player');
+    u.bits=Math.max(0,(u.bits??100)+Math.floor(num(b.amount,-1e6,1e6,0)));
   }else if(p==='/api/theme'){
     if(!isAdmin(key))fail('Admin only',403);if(!THEMES.includes(b.theme))fail('Unknown theme');db.news.theme={name:b.theme};
   }else if(p==='/api/shop'){
-    if(!post)return Object.entries(db.items).filter(([,x])=>x.ok).map(([i,x])=>({id:i,type:x.type,name:x.name,shape:x.shape,by:name(x.owner),owned:(me.owned||[]).includes(i),mine:x.owner===key}));
+    if(!post)return Object.entries(db.items).filter(([,x])=>x.ok).map(([i,x])=>({id:i,type:x.type,name:x.name,shape:x.shape,model:!!x.model,img:!!x.img,price:x.price||0,scale:x.scale||1,y:x.y||0,by:db.users[x.owner]?.name||'UeosSandbox',owned:(me.owned||[]).includes(i)||x.owner===key,mine:x.owner===key}));
     const type=String(b.type),admin=isAdmin(key);
     if(!(admin?['shirt','pants','face','hat']:['shirt','pants']).includes(type))fail(admin?'Bad item type':'Members can only upload shirts and pants',403);
     if(Object.values(db.items).filter(x=>x.owner===key).length>=(admin?200:15))fail('Upload limit reached');
-    const m=String(b.data||'').match(/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$/);if(!m||b.data.length>7e5)fail('Use a smaller PNG or JPG picture');
-    const i=id(),item={type,name:clean(String(b.name||type).trim().slice(0,40))||type,owner:key,ok:admin};
-    if(type==='hat')item.shape=SHAPES.includes(b.shape)?b.shape:'cap';
-    await store.putFile('item_'+i,Buffer.from(m[1],'base64'));db.items[i]=item;
+    const model=type==='hat'&&String(b.data||'').startsWith('data:model/gltf-binary;base64,');
+    const m=String(b.data||'').match(model?/^data:model\/gltf-binary;base64,([A-Za-z0-9+/=]+)$/:/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
+    if(!m||b.data.length>(model?5.6e6:7e5))fail(model?'Use a .glb file up to 4 MB':'Use a smaller PNG or JPG picture');
+    const bytes=Buffer.from(m[1],'base64');if(model&&bytes.toString('latin1',0,4)!=='glTF')fail('That is not a .glb file');
+    const i=id(),item={type,name:clean(String(b.name||type).trim().slice(0,40))||type,owner:key,ok:admin,price:admin?Math.floor(num(b.price,0,1e6,0)):0};
+    if(model){item.model=true;item.scale=1;item.y=0}else{item.img=true;if(type==='hat')item.shape=SHAPES.includes(b.shape)?b.shape:'cap'}
+    await store.putFile('item_'+i,bytes);db.items[i]=item;
     if(!admin)queue('item',`/api/img/${i}`,i);
   }else if(p==='/api/item'){
     const i=String(b.id),x=own(db.items,i);if(!x)fail('Item not found',404);
     if(b.action==='delete'){if(x.owner!==key&&!isMod(key))fail('Not allowed',403);delete db.items[i];await store.removeFile('item_'+i);
-      for(const u of Object.values(db.users))for(const part of['shirt','pants','faceImg','hatImg'])if(u.avatar[part]===`/api/img/${i}`)delete u.avatar[part]}
-    else{if(!x.ok)fail('Not approved yet');me.owned=[...new Set([...(me.owned||[]),i])];
-      if(b.action==='wear'){const url=`/api/img/${i}`;if(x.type==='face')me.avatar.faceImg=url;else if(x.type==='hat'){me.avatar.hat=x.shape;me.avatar.hatImg=url}else me.avatar[x.type]=url}}
+      for(const u of Object.values(db.users))for(const part of['shirt','pants','faceImg','hatImg','hatModel'])if(u.avatar[part]===`/api/img/${i}`){delete u.avatar[part];if(part.startsWith('hat'))delete u.avatar.hat}}
+    else if(b.action==='edit'){
+      if(!isAdmin(key))fail('Admin only',403);x.name=clean(String(b.name||x.name).trim().slice(0,40))||x.name;x.price=Math.floor(num(b.price,0,1e6,x.price||0));
+      if(x.model){x.scale=num(b.scale,.2,4,x.scale);x.y=num(b.y,-3,3,x.y);for(const u of Object.values(db.users))if(u.avatar.hatModel===`/api/img/${i}`)wearHat(u,i,x)}
+    }else{
+      if(!x.ok)fail('Not approved yet');const has=(me.owned||[]).includes(i)||x.owner===key;
+      if(b.action==='buy'){if(has)fail('You already own it');const bits=me.bits??100;if(bits<(x.price||0))fail('Not enough Bits');me.bits=bits-(x.price||0);me.owned=[...(me.owned||[]),i]}
+      else if(b.action==='wear'){if(!has)fail('Buy it first',403);const url=`/api/img/${i}`;if(x.type==='face')me.avatar.faceImg=url;else if(x.type==='hat')wearHat(me,i,x);else me.avatar[x.type]=url}
+      else fail('Unknown action')}
   }else return false;
   save();return{ok:true};
 };
