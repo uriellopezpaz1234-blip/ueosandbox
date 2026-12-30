@@ -70,6 +70,19 @@ function makeHat(kind,url){
   if(url){const tex=new THREE.TextureLoader().load(url);g.traverse(m=>{if(m.isMesh){m.material.map=tex;m.material.color.set('#ffffff')}})}
   return g;
 }
+/* 3D model hats (.glb): sized to fit the head automatically */
+const models={};
+function modelHat(col,done){
+  const holder=new THREE.Group();if(!THREE.GLTFLoader)return holder;
+  models[col.hatModel]||=new Promise((ok,no)=>new THREE.GLTFLoader().load(col.hatModel,ok,undefined,no));
+  models[col.hatModel].then(file=>{
+    const m=file.scene.clone(true),box=new THREE.Box3().setFromObject(m),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3());
+    const k=1.8*(col.hatScale||1)/(Math.max(size.x,size.z)||1);m.scale.multiplyScalar(k);
+    m.position.set(m.position.x*k-mid.x*k,m.position.y*k-box.min.y*k-.25+(col.hatY||0),m.position.z*k-mid.z*k);
+    m.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});holder.add(m);done?.();
+  }).catch(()=>{});
+  return holder;
+}
 
 let gl=null,stage,cam;
 function setup(){
@@ -82,9 +95,9 @@ return function(col,w,h){
   if(!window.THREE)return out;
   try{if(!gl)setup()}catch{return out}
   const a=makeAvatar('',{head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col});
-  if(col.hat&&col.hat!=='none'){const hat=makeHat(col.hat,col.hatImg);hat.position.y=5.4;a.g.add(hat)}
+  if(col.hat&&col.hat!=='none'){const hat=col.hatModel?modelHat(col,()=>draw()):makeHat(col.hat,col.hatImg);hat.position.y=5.4;a.g.add(hat)}
   a.g.rotation.y=.45;const g2=out.getContext('2d');
-  const draw=()=>{stage.add(a.g);gl.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.render(stage,cam);g2.clearRect(0,0,w*2,h*2);g2.drawImage(gl.domElement,0,0);stage.remove(a.g)};
+  function draw(){stage.add(a.g);gl.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.render(stage,cam);g2.clearRect(0,0,w*2,h*2);g2.drawImage(gl.domElement,0,0);stage.remove(a.g)}
   draw();setTimeout(draw,300);setTimeout(draw,1500);
   let x=null;out.onpointerdown=e=>{x=e.clientX;out.setPointerCapture(e.pointerId)};out.onpointerup=()=>x=null;
   out.onpointermove=e=>{if(x!==null){a.g.rotation.y+=(e.clientX-x)*.02;x=e.clientX;draw()}};

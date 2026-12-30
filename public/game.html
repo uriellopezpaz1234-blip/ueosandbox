@@ -101,6 +101,7 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <button id="play">Resume</button>
 <button onclick="location.href='/#avatar'">Customize avatar</button>
 <button onclick="location.href='/'">Leave game</button>
+<label class="row">FPS limit <select id="fpscap"><option value="30">30</option><option value="60">60</option><option value="120">120</option><option value="144">144</option><option value="0" selected>Unlimited</option></select></label>
 <label class="row">Show place GUIs <input id="showgui" type="checkbox" checked></label>
 <button id="full">Fullscreen</button>
 <button id="host">Host server</button>
@@ -110,6 +111,7 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
 <script>
@@ -1359,7 +1361,9 @@ baseplate();spawn=new V();runScripts(mapLua);
 function resize(){const w=$('view').clientWidth,h=$('view').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);graphics();
 let last=performance.now(),acc=0,airTime=0,prev=new V(),frames=0,since=performance.now();
+let nextFrame=0;
 renderer.setAnimationLoop(now=>{
+  const cap=+$('fpscap').value;if(cap){if(now<nextFrame-1)return;nextFrame=Math.max(nextFrame+1000/cap,now)}
   let dt=Math.min((now-last)/1000,.1);last=now;const frame=dt;
   frames++;if(now-since>=500){$('fps').textContent='FPS: '+Math.round(frames*1000/(now-since));frames=0;since=now}
   acc+=dt;while(acc>=1/120){prev.copy(pos);step(1/120);acc-=1/120}
@@ -1396,11 +1400,26 @@ function makeHat(kind,url){
   if(url){const tex=new THREE.TextureLoader().load(url);g.traverse(m=>{if(m.isMesh){m.material.map=tex;m.material.color.set('#ffffff')}})}
   return g;
 }
+/* 3D model hats (.glb): sized to fit the head automatically */
+const models={};
+function modelHat(col,done){
+  const holder=new THREE.Group();if(!THREE.GLTFLoader)return holder;
+  models[col.hatModel]||=new Promise((ok,no)=>new THREE.GLTFLoader().load(col.hatModel,ok,undefined,no));
+  models[col.hatModel].then(file=>{
+    const m=file.scene.clone(true),box=new THREE.Box3().setFromObject(m),size=box.getSize(new THREE.Vector3()),mid=box.getCenter(new THREE.Vector3());
+    const k=1.8*(col.hatScale||1)/(Math.max(size.x,size.z)||1);m.scale.multiplyScalar(k);
+    m.position.set(m.position.x*k-mid.x*k,m.position.y*k-box.min.y*k-.25+(col.hatY||0),m.position.z*k-mid.z*k);
+    m.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});holder.add(m);done?.();
+  }).catch(()=>{});
+  return holder;
+}
 const plainAvatar=makeAvatar;
-makeAvatar=function(name,col){const a=plainAvatar(name,col);if(col.hat&&col.hat!=='none'){const h=makeHat(col.hat,col.hatImg);h.position.y=5.4;a.g.add(h)}return a};
+makeAvatar=function(name,col){const a=plainAvatar(name,col);if(col.hat&&col.hat!=='none'){const h=col.hatModel?modelHat(col):makeHat(col.hat,col.hatImg);h.position.y=5.4;a.g.add(h)}return a};
 {const box=$('showgui'),show=()=>{$('sg').style.display=box.checked?'':'none'};try{box.checked=localStorage.getItem('ueo_gui')!=='0'}catch{}show();box.onchange=()=>{show();try{localStorage.setItem('ueo_gui',box.checked?'1':'0')}catch{}}}
 
 $('runbtn').onclick=()=>{runToggle=!runToggle;$('runbtn').style.outline=runToggle?'3px solid #ffc928':''};
+{const s=$('fpscap');try{s.value=localStorage.getItem('ueo_fps')||'0'}catch{}s.onchange=()=>{try{localStorage.setItem('ueo_fps',s.value)}catch{}}}
+
 /* ---------- website hooks: loading screen, avatar check, automatic server ---------- */
 (async()=>{
   const boot=$('boot');const[,title,by,,step]=[...boot.children].filter(e=>e.tagName!=='LINK'),say=t=>step.textContent=t;
