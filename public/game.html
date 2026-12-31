@@ -1413,7 +1413,7 @@ function modelHat(col,done){
   }).catch(()=>{});
   return holder;
 }
-/* Humanoid (Alpha) rig: the seven-part model replaces the blocks; limbs keep the same walk animation */
+/* Humanoid (Alpha) rig: "Roblox-type body (HAT)" by aeo, CC BY 4.0. The six-part model replaces the blocks; limbs keep the same walk animation */
 let rigFile=null;
 function wrapClothes(o,mats,bb,V3){
   const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),P=src.attributes.position,N=src.attributes.normal;
@@ -1443,13 +1443,13 @@ function humanoid(a,col,done){
     a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
     a.g.add(m);a.g.updateMatrixWorld(true);
     const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
-    const trunk=new THREE.Box3();parts.filter(o=>/Torso|Pelvis/.test(o.name+o.material.name)).forEach(o=>trunk.expandByObject(o));
+    const kind=new Map(parts.map(o=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return[o,c.y>4.2&&Math.abs(c.x)<.7?'head':Math.abs(c.x)>1.1?(c.x<0?0:1):c.y<2.1?(c.x<0?2:3):'torso']}));
     for(const o of parts){
-      const n=o.name+' '+o.material.name,limb=['RightArm','LeftArm','RightLeg','LeftLeg'].findIndex(p=>o.name.startsWith(p));
-      const part=/Pelvis/.test(n)?'legs':limb===0?'rarm':limb===1?'larm':limb>1?'legs':/^Head/.test(o.name)?'head':'torso';
+      const at=kind.get(o),limb=typeof at==='number'?at:-1;
+      const part=limb===0?'rarm':limb===1?'larm':limb>1?'legs':at;
       o.material=new THREE.MeshLambertMaterial({color:col[part]});o.castShadow=o.receiveShadow=true;
-      const isTrunk=/Torso/.test(o.name),arm=limb===0||limb===1,shirt=col.shirt,pants=col.pants;
-      if(isTrunk&&(shirt||pants))wrapClothes(o,skin(col.torso,'torso',[pants,shirt]),trunk,V3);
+      const isTrunk=at==='torso',arm=limb===0||limb===1,shirt=col.shirt,pants=col.pants;
+      if(isTrunk&&(shirt||pants))wrapClothes(o,skin(col.torso,'torso',[pants,shirt]),new THREE.Box3().setFromObject(o),V3);
       else if(limb>=0&&(arm?shirt:pants))wrapClothes(o,skin(col[part],limb===0||limb===2?'rlimb':'llimb',[arm?shirt:pants]),new THREE.Box3().setFromObject(o),V3);
       if(part==='head'){
         const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.geometry=geo;

@@ -73,6 +73,8 @@ const KIND={Hats:'hat',Faces:'face',Shirts:'shirt',Pants:'pants'};
 const wornOn=x=>{const url='/api/img/'+x.id;return x.type==='hat'?(x.model?me.avatar.hatModel===url:x.img?me.avatar.hatImg===url:me.avatar.hat===x.shape&&!me.avatar.hatImg&&!me.avatar.hatModel):me.avatar[x.type==='face'?'faceImg':x.type]===url};
 const itemLook=x=>{const url='/api/img/'+x.id,hat=x.model?{hat:'model',hatModel:url,hatScale:x.scale,hatY:x.y,hatImg:''}:{hat:x.shape,hatImg:x.img?url:'',hatModel:''};
   return doll({...me.avatar,...{shirt:{shirt:url},pants:{pants:url},face:{faceImg:url},hat}[x.type]},150,170)};
+const credit=()=>el('p',{},'Humanoid model: ',el('a',{href:'https://sketchfab.com/3d-models/roblox-type-body-hat-17514cc330284b95bffe49b5bde6f012',target:'_blank',rel:'noopener',textContent:'“Roblox-type body (HAT)” by aeo'}),', ',
+  el('a',{href:'https://creativecommons.org/licenses/by/4.0/',target:'_blank',rel:'noopener',textContent:'CC BY 4.0'}),'. Changed: resized, recolored, with faces and clothes added.');
 const views={
   async clubs(){
     const name=input('Club name'),about=input('What is it about?'),go=(body)=>act(body.label,'clubs',body.data);
@@ -122,7 +124,7 @@ const views={
     'Be friendly. Joking around is fine, bullying is not.','No slurs or hate. The chat filter is there to help.','No sexual, gory or scary-shock content in games, pictures or names.',
     'Akyreplaygame, redmenthon and brainrot (pinwind) are forbidden and are not welcome in UeosSandbox.',
     'Do not share personal info, yours or anyone else’s.','Only upload things you are allowed to share.','No cheating that ruins the game for others, and no spam.'].map(t=>el('li',{textContent:t}))),
-    el('p',{textContent:'Small mistakes usually get a warning first. Serious or repeated ones can get you banned.'}))]},
+    el('p',{textContent:'Small mistakes usually get a warning first. Serious or repeated ones can get you banned.'})),card(el('b',{textContent:'Credits'}),credit())]},
   async games(){
     const title=input('Game title'),file=el('input',{type:'file',accept:'.brk,.rbxl,.rbxlx'});
     const publish=button('Publish',async()=>{const f=file.files[0];if(!f||f.size>7e6)throw Error('Choose a place file up to 7 MB');
@@ -150,7 +152,7 @@ const views={
     const bundle=(label,data)=>button(label,async()=>{await api('avatar',data);await render()});
     const bundles=card(el('b',{textContent:'Bundles '}),bundle('Blocky (Normal)',{rig:'blocky'}),
       bundle('Blocky (Original)',{rig:'blocky',head:'#f5cd30',larm:'#f5cd30',rarm:'#f5cd30',torso:'#0d69ac',legs:'#4b974b',face:'default',noclothes:true}),
-      bundle('Humanoid (Alpha)',{rig:'humanoid'}),el('p',{textContent:'Humanoid is in alpha: clothes made for Blocky may look a little stretched on it.'}));
+      bundle('Humanoid (Alpha)',{rig:'humanoid'}),el('p',{textContent:'Humanoid is in alpha: it uses your colors, face, hats, shirts and pants.'}),credit());
     return[el('h2',{textContent:'Avatar'}),bundles,el('br'),card(preview,color('head','Head'),color('torso','Torso'),color('larm','Left arm'),color('rarm','Right arm'),color('legs','Legs'),el('br'),
       select('face',['default','sad','angry','shocked','female']),select('body',['boy','girl']),button('Take off hat',async()=>{await api('avatar',{hat:'none'});await render()}),el('br'),button('Save avatar',()=>save(false)),button('Remove clothes',()=>save(true)),
       el('p',{},'Get shirts, pants, faces and hats in the ',el('a',{href:'#shop',textContent:'Store'}),'.')),el('h2',{textContent:'My items'}),tabs(['All','Hats','Faces','Shirts','Pants'],show),grid,owned.length?'':'You do not own any items yet.'];
