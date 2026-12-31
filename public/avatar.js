@@ -111,6 +111,7 @@ function humanoid(a,col,done){
     m.scale.multiplyScalar(k);m.position.set(-mid.x*k,-box.min.y*k,-mid.z*k);
     const spot=a.g.position.clone(),turn=a.g.rotation.clone(),poses=a.limbs.map(j=>j.rotation.clone());
     a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
+    a.limbs[0].position.y=a.limbs[1].position.y=3.75;
     a.g.add(m);a.g.updateMatrixWorld(true);
     const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
     const kind=new Map(parts.map(o=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return[o,c.y>4.2&&Math.abs(c.x)<.7?'head':Math.abs(c.x)>1.1?(c.x<0?0:1):c.y<2.1?(c.x<0?2:3):'torso']}));
@@ -132,7 +133,7 @@ function humanoid(a,col,done){
         }
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});
-        a.g.children.filter(c=>c.userData.hat).forEach(h=>{h.scale.setScalar(sz.x/1.4);h.position.y=bb.max.y-.03});
+        a.g.children.filter(c=>c.userData.hat).forEach(h=>{h.scale.setScalar(sz.x/1.4*.74);h.position.y=bb.max.y-.12});
       }
       if(limb>=0)a.limbs[limb].attach(o);
     }
@@ -150,7 +151,8 @@ return function(col,w,h){
   const out=document.createElement('canvas');out.width=w*2;out.height=h*2;out.style.cssText=`width:${w}px;height:${h}px;cursor:grab;touch-action:none;display:block;background:linear-gradient(#cfe2f7,#8fa9c8);border-radius:4px`;
   if(!window.THREE)return out;
   try{if(!gl)setup()}catch{return out}
-  const a=makeAvatar('',{head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col});
+  col={head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col};
+  const a=makeAvatar('',col);
   if(col.rig==='humanoid')humanoid(a,col,()=>draw());
   if(col.hat&&col.hat!=='none'){const hat=col.hatModel?modelHat(col,()=>draw()):makeHat(col.hat,col.hatImg);hat.position.y=5.4;hat.userData.hat=true;a.g.add(hat)}
   a.g.rotation.y=.45;const g2=out.getContext('2d');
