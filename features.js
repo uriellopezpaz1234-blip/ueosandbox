@@ -54,6 +54,20 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
     if(!MAIL.test(mail))fail('That email does not look right');
     if(await hash(String(b.password||'').slice(0,100),me.salt)!==me.hash)fail('Wrong password');
     me.email=mail;
+  }else if(p==='/api/clubs'){
+    if(!post)return Object.entries(db.clubs).map(([i,c])=>({id:i,name:c.name,about:c.about,by:name(c.owner),count:c.members.length,joined:c.members.includes(key),mine:c.owner===key,
+      posts:c.members.includes(key)||isMod(key)?c.posts:[]}));
+    limit('club '+key,15,60000);
+    if(b.action==='create'){const n=clean(String(b.name||'').trim().slice(0,40));if(n.length<3)fail('Name needs 3 characters');
+      if(Object.values(db.clubs).filter(c=>c.owner===key).length>=3)fail('You can own 3 clubs');
+      if(Object.values(db.clubs).some(c=>c.name.toLowerCase()===n.toLowerCase()))fail('Name is taken');
+      db.clubs[id()]={name:n,about:clean(String(b.about||'').slice(0,300)),owner:key,members:[key],posts:[]};
+    }else{const c=own(db.clubs,String(b.id));if(!c)fail('Club not found',404);
+      if(b.action==='join'){if(!c.members.includes(key))c.members.push(key)}
+      else if(b.action==='leave'){if(c.owner===key)fail('Owners cannot leave; delete the club instead');c.members=c.members.filter(k=>k!==key)}
+      else if(b.action==='post'){if(!c.members.includes(key))fail('Join first',403);const text=clean(String(b.text||'').trim().slice(0,300));if(!text)fail('Write something');c.posts=[{by:me.name,text},...c.posts].slice(0,30)}
+      else if(b.action==='delete'){if(c.owner!==key&&!isMod(key))fail('Not allowed',403);delete db.clubs[b.id]}
+      else fail('Unknown action')}
   }else if(p==='/api/daily'){
     if(Date.now()-(me.daily||0)<864e5)fail('Come back tomorrow for more Bits');me.daily=Date.now();me.bits=(me.bits??100)+50;
   }else if(p==='/api/give'){
@@ -85,6 +99,7 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
       if(!x.ok)fail('Not approved yet');const has=(me.owned||[]).includes(i)||x.owner===key;
       if(b.action==='buy'){if(has)fail('You already own it');const bits=me.bits??100;if(bits<(x.price||0))fail('Not enough Bits');me.bits=bits-(x.price||0);me.owned=[...(me.owned||[]),i]}
       else if(b.action==='wear'){if(!has)fail('Buy it first',403);const url=`/api/img/${i}`;if(x.type==='face')me.avatar.faceImg=url;else if(x.type==='hat')wearHat(me,i,x);else me.avatar[x.type]=url}
+      else if(b.action==='unwear'){if(x.type==='hat')for(const k of['hat','hatImg','hatModel','hatScale','hatY'])delete me.avatar[k];else delete me.avatar[x.type==='face'?'faceImg':x.type]}
       else fail('Unknown action')}
   }else return false;
   save();return{ok:true};

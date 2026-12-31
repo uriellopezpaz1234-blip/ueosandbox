@@ -67,6 +67,7 @@ async function api(req,url){
   if(p==='/api/avatar'){for(const part of['head','torso','larm','rarm','legs'])if(/^#[0-9a-f]{6}$/i.test(b[part]))me.avatar[part]=b[part];
     if(b.hat==='none')delete me.avatar.hatImg;
     if(b.face&&b.face!==(me.avatar.face||'default'))delete me.avatar.faceImg;
+    if(['blocky','humanoid'].includes(b.rig))me.avatar.rig=b.rig;
     if(b.hat==='none'){delete me.avatar.hat;delete me.avatar.hatModel}
     if(['default','sad','angry','shocked','female'].includes(b.face))me.avatar.face=b.face;
     if(['boy','girl'].includes(b.body))me.avatar.body=b.body;
@@ -127,8 +128,8 @@ const server=http.createServer(async(req,res)=>{
       if(dirty){await store.save(db);dirty=false}
       res.writeHead(200,{'content-type':out.type||(out.raw?'application/octet-stream':'application/json')});return res.end(out.raw||JSON.stringify(out));
     }
-    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js'}[url.pathname]||'index.html';
-    res.writeHead(200,{'content-type':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
+    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js','/humanoid.glb':'humanoid.glb'}[url.pathname]||'index.html';
+    res.writeHead(200,{'content-type':name.endsWith('.glb')?'model/gltf-binary':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
   }catch(e){if(!res.headersSent)res.writeHead(typeof e.code==='number'?e.code:400,{'content-type':'application/json'});res.end(JSON.stringify({error:e.message}))}
 });
 /* multiplayer: the server passes messages between players */
