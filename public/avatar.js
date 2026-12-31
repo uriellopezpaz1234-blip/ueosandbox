@@ -85,6 +85,22 @@ function modelHat(col,done){
 }
 /* Humanoid (Alpha) rig: the seven-part model replaces the blocks; limbs keep the same walk animation */
 let rigFile=null;
+function wrapClothes(o,mats,bb,V3){
+  const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),P=src.attributes.position,N=src.attributes.normal;
+  const nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),size=bb.getSize(new V3()),faces=[[],[],[],[],[],[]],p=[new V3(),new V3(),new V3()];
+  for(let i=0;i<P.count;i+=3){
+    p.forEach((v,j)=>v.fromBufferAttribute(P,i+j).applyMatrix4(o.matrixWorld));
+    const n=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])),x=Math.abs(n.x),y=Math.abs(n.y),z=Math.abs(n.z);
+    const f=x>=y&&x>=z?(n.x>0?0:1):y>=z?(n.y>0?2:3):(n.z>0?4:5);
+    p.forEach((v,j)=>{const a=(v.x-bb.min.x)/size.x,b=(v.y-bb.min.y)/size.y,c=(v.z-bb.min.z)/size.z;
+      const uv=[[1-c,b],[c,b],[a,1-c],[a,c],[a,b],[1-a,b]][f],q=i+j;
+      faces[f].push([P.getX(q),P.getY(q),P.getZ(q),N.getX(q),N.getY(q),N.getZ(q),...uv])});
+  }
+  const geo=new THREE.BufferGeometry(),all=faces.flat(),part=(from,len)=>new THREE.BufferAttribute(new Float32Array(all.flatMap(v=>v.slice(from,from+len))),len);
+  geo.setAttribute('position',part(0,3));geo.setAttribute('normal',part(3,3));geo.setAttribute('uv',part(6,2));
+  let start=0;faces.forEach((list,f)=>{geo.addGroup(start,list.length,f);start+=list.length});
+  o.geometry=geo;o.material=mats;
+}
 function humanoid(a,col,done){
   if(!THREE.GLTFLoader)return;
   const old=[];a.g.traverse(o=>{if(o.isMesh){o.visible=false;old.push(o)}});
@@ -97,10 +113,14 @@ function humanoid(a,col,done){
     a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
     a.g.add(m);a.g.updateMatrixWorld(true);
     const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
+    const trunk=new THREE.Box3();parts.filter(o=>/Torso|Pelvis/.test(o.name+o.material.name)).forEach(o=>trunk.expandByObject(o));
     for(const o of parts){
       const n=o.name+' '+o.material.name,limb=['RightArm','LeftArm','RightLeg','LeftLeg'].findIndex(p=>o.name.startsWith(p));
       const part=/Pelvis/.test(n)?'legs':limb===0?'rarm':limb===1?'larm':limb>1?'legs':/^Head/.test(o.name)?'head':'torso';
       o.material=new THREE.MeshLambertMaterial({color:col[part]});o.castShadow=o.receiveShadow=true;
+      const isTrunk=/Torso/.test(o.name),arm=limb===0||limb===1,shirt=col.shirt,pants=col.pants;
+      if(isTrunk&&(shirt||pants))wrapClothes(o,skin(col.torso,'torso',[pants,shirt]),trunk,V3);
+      else if(limb>=0&&(arm?shirt:pants))wrapClothes(o,skin(col[part],limb===0||limb===2?'rlimb':'llimb',[arm?shirt:pants]),new THREE.Box3().setFromObject(o),V3);
       if(part==='head'){
         const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.geometry=geo;
         const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new V3()),pos=geo.attributes.position,uv=new Float32Array(pos.count*2),nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
@@ -108,7 +128,7 @@ function humanoid(a,col,done){
         for(let i=0;i<pos.count;i+=3){
           p.forEach((v,j)=>v.fromBufferAttribute(pos,i+j).applyMatrix4(o.matrixWorld));
           const front=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])).normalize().z>.5;
-          p.forEach((v,j)=>uv.set(front?[(v.x-bb.min.x)/sz.x,(v.y-bb.min.y)/sz.y]:[.02,.02],(i+j)*2));
+          p.forEach((v,j)=>uv.set(front?[(v.x-(bb.min.x+bb.max.x)/2)/(sz.x*.68)+.5,(v.y-bb.min.y-sz.y*.53)/(sz.y*.68)+.5]:[.02,.02],(i+j)*2));
         }
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});
