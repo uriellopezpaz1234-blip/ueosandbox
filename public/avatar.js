@@ -83,6 +83,42 @@ function modelHat(col,done){
   }).catch(()=>{});
   return holder;
 }
+/* Humanoid (Alpha) rig: the seven-part model replaces the blocks; limbs keep the same walk animation */
+let rigFile=null;
+function humanoid(a,col,done){
+  if(!THREE.GLTFLoader)return;
+  const old=[];a.g.traverse(o=>{if(o.isMesh){o.visible=false;old.push(o)}});
+  rigFile||=new Promise((ok,no)=>new THREE.GLTFLoader().load('/humanoid.glb',ok,undefined,no));
+  rigFile.then(file=>{
+    const m=file.scene.clone(true),V3=THREE.Vector3;m.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(m),mid=box.getCenter(new V3()),k=5.4/box.getSize(new V3()).y;
+    m.scale.multiplyScalar(k);m.position.set(-mid.x*k,-box.min.y*k,-mid.z*k);
+    const spot=a.g.position.clone(),turn=a.g.rotation.clone(),poses=a.limbs.map(j=>j.rotation.clone());
+    a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
+    a.g.add(m);a.g.updateMatrixWorld(true);
+    const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
+    for(const o of parts){
+      const n=o.name+' '+o.material.name,limb=['RightArm','LeftArm','RightLeg','LeftLeg'].findIndex(p=>o.name.startsWith(p));
+      const part=/Pelvis/.test(n)?'legs':limb===0?'rarm':limb===1?'larm':limb>1?'legs':/^Head/.test(o.name)?'head':'torso';
+      o.material=new THREE.MeshLambertMaterial({color:col[part]});o.castShadow=o.receiveShadow=true;
+      if(part==='head'){
+        const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.geometry=geo;
+        const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new V3()),pos=geo.attributes.position,uv=new Float32Array(pos.count*2),nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+        const p=[new V3(),new V3(),new V3()];
+        for(let i=0;i<pos.count;i+=3){
+          p.forEach((v,j)=>v.fromBufferAttribute(pos,i+j).applyMatrix4(o.matrixWorld));
+          const front=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])).normalize().z>.5;
+          p.forEach((v,j)=>uv.set(front?[(v.x-bb.min.x)/sz.x,(v.y-bb.min.y)/sz.y]:[.02,.02],(i+j)*2));
+        }
+        geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+        o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});
+        a.g.children.filter(c=>c.userData.hat).forEach(h=>{h.scale.setScalar(sz.x/1.4);h.position.y=bb.max.y-.03});
+      }
+      if(limb>=0)a.limbs[limb].attach(o);
+    }
+    a.g.position.copy(spot);a.g.rotation.copy(turn);a.limbs.forEach((j,i)=>j.rotation.copy(poses[i]));done?.();
+  }).catch(()=>old.forEach(o=>o.visible=true));
+}
 
 let gl=null,stage,cam;
 function setup(){
@@ -95,7 +131,8 @@ return function(col,w,h){
   if(!window.THREE)return out;
   try{if(!gl)setup()}catch{return out}
   const a=makeAvatar('',{head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col});
-  if(col.hat&&col.hat!=='none'){const hat=col.hatModel?modelHat(col,()=>draw()):makeHat(col.hat,col.hatImg);hat.position.y=5.4;a.g.add(hat)}
+  if(col.rig==='humanoid')humanoid(a,col,()=>draw());
+  if(col.hat&&col.hat!=='none'){const hat=col.hatModel?modelHat(col,()=>draw()):makeHat(col.hat,col.hatImg);hat.position.y=5.4;hat.userData.hat=true;a.g.add(hat)}
   a.g.rotation.y=.45;const g2=out.getContext('2d');
   function draw(){stage.add(a.g);gl.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.render(stage,cam);g2.clearRect(0,0,w*2,h*2);g2.drawImage(gl.domElement,0,0);stage.remove(a.g)}
   draw();setTimeout(draw,300);setTimeout(draw,1500);
