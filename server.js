@@ -55,7 +55,7 @@ async function api(req,url){
     queue:(type,data,game)=>{db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}}});
   if(more!==false)return more;
   if(p==='/api/users')return Object.entries(db.users).map(([k,u])=>({name:u.name,role:role(k),banned:isMod(key)&&!!(u.banned||u.ipban),avatar:u.avatar,friend:me.friends.includes(k)}));
-  if(p==='/api/pending'){if(!isMod(key))fail('Moderators only',403);return Object.entries(db.pending).map(([id,x])=>({id,type:x.type,data:x.data,by:db.users[x.owner].name,title:db.games[x.game]?.title||db.items[x.game]?.name||''}))}
+  if(p==='/api/pending'){if(!isMod(key))fail('Moderators only',403);return Object.entries(db.pending).map(([id,x])=>({id,type:x.type,data:x.data,by:db.users[x.owner].name,title:db.games[x.game]?.title||db.items[x.game]?.name||db.clubs[x.game]?.name||''}))}
   if(p==='/api/room'){
     const g=String(url.searchParams.get('game'));if(g!=='home'&&!own(db.games,g))fail('Game not found',404);
     const code=g.toUpperCase(),r=rooms.get('ueosandbox-'+code),host=!r||(!r.ws&&Date.now()-r.at>30000);
@@ -75,7 +75,8 @@ async function api(req,url){
   else if(p==='/api/thumb'){const g=own(db.games,String(b.id));if(!g||g.by!==me.name)fail('Only the creator can set a thumbnail',403);queue('thumb',image(b.data,4e5),String(b.id))}
   else if(p==='/api/review'){
     if(!isMod(key))fail('Moderators only',403);const x=own(db.pending,String(b.id));if(!x)fail('Already reviewed',404);
-    if(x.type==='item'){const it=db.items[x.game];if(it){if(b.ok===true)it.ok=true;else{delete db.items[x.game];await store.removeFile('item_'+x.game)}}}
+    if(x.type==='club'){if(b.ok===true&&db.clubs[x.game])db.clubs[x.game].icon=x.data}
+    else if(x.type==='item'){const it=db.items[x.game];if(it){if(b.ok===true)it.ok=true;else{delete db.items[x.game];await store.removeFile('item_'+x.game)}}}
     else if(x.type==='thumb'){const g=db.games[x.game];if(g){if(b.ok===true){g.thumb=x.data;delete g.rejected}else{delete g.thumb;g.rejected=true}}}
     else if(b.ok===true)db.users[x.owner].avatar[x.type]=x.data;
     delete db.pending[b.id];

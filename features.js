@@ -55,7 +55,7 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
     if(await hash(String(b.password||'').slice(0,100),me.salt)!==me.hash)fail('Wrong password');
     me.email=mail;
   }else if(p==='/api/clubs'){
-    if(!post)return Object.entries(db.clubs).map(([i,c])=>({id:i,name:c.name,about:c.about,by:name(c.owner),count:c.members.length,joined:c.members.includes(key),mine:c.owner===key,
+    if(!post)return Object.entries(db.clubs).map(([i,c])=>({id:i,name:c.name,about:c.about,icon:c.icon||'',by:name(c.owner),count:c.members.length,joined:c.members.includes(key),mine:c.owner===key,
       posts:c.members.includes(key)||isMod(key)?c.posts:[]}));
     limit('club '+key,15,60000);
     if(b.action==='create'){const n=clean(String(b.name||'').trim().slice(0,40));if(n.length<3)fail('Name needs 3 characters');
@@ -66,6 +66,9 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
       if(b.action==='join'){if(!c.members.includes(key))c.members.push(key)}
       else if(b.action==='leave'){if(c.owner===key)fail('Owners cannot leave; delete the club instead');c.members=c.members.filter(k=>k!==key)}
       else if(b.action==='post'){if(!c.members.includes(key))fail('Join first',403);const text=clean(String(b.text||'').trim().slice(0,300));if(!text)fail('Write something');c.posts=[{by:me.name,text},...c.posts].slice(0,30)}
+      else if(b.action==='icon'){if(c.owner!==key)fail('Only the owner can set the icon',403);
+        if(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(b.data))||b.data.length>1.5e5)fail('Use a smaller PNG or JPG picture');
+        for(const[i,x]of Object.entries(db.pending))if(x.type==='club'&&x.game===String(b.id))delete db.pending[i];queue('club',b.data,String(b.id))}
       else if(b.action==='delete'){if(c.owner!==key&&!isMod(key))fail('Not allowed',403);delete db.clubs[b.id]}
       else fail('Unknown action')}
   }else if(p==='/api/daily'){
