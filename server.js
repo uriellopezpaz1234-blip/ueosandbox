@@ -69,11 +69,10 @@ async function api(req,url){
   if(p==='/api/avatar'){for(const part of['head','torso','larm','rarm','legs'])if(/^#[0-9a-f]{6}$/i.test(b[part]))me.avatar[part]=b[part];
     if(b.hat==='none')delete me.avatar.hatImg;
     if(b.face&&b.face!==(me.avatar.face||'default'))delete me.avatar.faceImg;
-    if(['blocky','humanoid'].includes(b.rig))me.avatar.rig=b.rig;
     if(b.hat==='none'){delete me.avatar.hat;delete me.avatar.hatModel}
     if(['default','sad','angry','shocked','female'].includes(b.face))me.avatar.face=b.face;
     if(['boy','girl'].includes(b.body))me.avatar.body=b.body;
-    if(b.noclothes){me.avatar.shirt=me.avatar.pants='';delete me.avatar.faceImg;delete me.avatar.hatImg}}
+    if(b.noclothes){me.avatar.shirt=me.avatar.pants=me.avatar.tshirt='';delete me.avatar.faceImg;delete me.avatar.hatImg}}
   else if(p==='/api/thumb'){const g=own(db.games,String(b.id));if(!g||g.by!==me.name)fail('Only the creator can set a thumbnail',403);queue('thumb',image(b.data,4e5),String(b.id))}
   else if(p==='/api/review'){
     if(!isMod(key))fail('Moderators only',403);const x=own(db.pending,String(b.id));if(!x)fail('Already reviewed',404);
@@ -131,7 +130,7 @@ const server=http.createServer(async(req,res)=>{
       if(dirty){await store.save(db);dirty=false}
       res.writeHead(200,{'content-type':out.type||(out.raw?'application/octet-stream':'application/json')});return res.end(out.raw||JSON.stringify(out));
     }
-    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js','/humanoid.glb':'humanoid.glb','/face.png':'face.png'}[url.pathname]||'index.html';
+    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js','/face.png':'face.png'}[url.pathname]||'index.html';
     res.writeHead(200,{'content-type':name.endsWith('.glb')?'model/gltf-binary':name.endsWith('.png')?'image/png':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
   }catch(e){if(!res.headersSent)res.writeHead(typeof e.code==='number'?e.code:400,{'content-type':'application/json'});res.end(JSON.stringify({error:e.message}))}
 });

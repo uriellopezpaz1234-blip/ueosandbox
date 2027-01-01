@@ -29,7 +29,11 @@ exports.open=async({p,b,db,save,fail,own,limit,ip,hash})=>{
 /* one-time setup: hats are now bought with Bits, so everyone's hats come off */
 const BUILTIN={cap:50,beanie:50,party:40,cowboy:100,tophat:150,wizard:200,crown:500};
 exports.migrate=db=>{
-  if(db.news.hatsV2)return false;
+  let changed=false;
+  for(const u of Object.values(db.users))if(u.avatar.rig){ /* Humanoid was removed: back to Blocky (Original) */
+    if(u.avatar.rig==='humanoid')Object.assign(u.avatar,{head:'#f5cd30',larm:'#f5cd30',rarm:'#f5cd30',torso:'#0d69ac',legs:'#4b974b',shirt:'',pants:''});
+    delete u.avatar.rig;changed=true}
+  if(db.news.hatsV2)return changed;
   Object.entries(BUILTIN).forEach(([shape,price],n)=>db.items['aaaa0000000'+n]={type:'hat',shape,name:shape,owner:'u_urielsandbox',ok:true,price});
   for(const u of Object.values(db.users)){delete u.avatar.hat;delete u.avatar.hatImg;u.owned=(u.owned||[]).filter(i=>db.items[i]?.type!=='hat')}
   db.news.hatsV2={done:true};return true;
@@ -71,6 +75,16 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
         for(const[i,x]of Object.entries(db.pending))if(x.type==='club'&&x.game===String(b.id))delete db.pending[i];queue('club',b.data,String(b.id))}
       else if(b.action==='delete'){if(c.owner!==key&&!isMod(key))fail('Not allowed',403);delete db.clubs[b.id]}
       else fail('Unknown action')}
+  }else if(p==='/api/report'){
+    limit('report '+key,10,3600000);const kind=String(b.kind),i=String(b.id);
+    const target={user:()=>own(db.users,'u_'+i.toLowerCase())?.name,post:()=>{const x=own(db.posts,i);return x&&(x.title||x.text.slice(0,60))+' (by '+x.by+')'},game:()=>own(db.games,i)?.title,club:()=>own(db.clubs,i)?.name};
+    const what=Object.hasOwn(target,kind)&&target[kind]();if(!what)fail('Nothing to report',404);
+    if(Object.keys(db.reports).length>=500)fail('Too many open reports, try later');
+    db.reports[id()]={kind,target:i,what,by:me.name,reason:clean(String(b.reason||'').trim().slice(0,200))||'No reason given',at:Date.now()};
+  }else if(p==='/api/reports'){
+    if(!isMod(key))fail('Moderators only',403);
+    if(!post)return Object.entries(db.reports).map(([i,r])=>({id:i,...r}));
+    delete db.reports[String(b.id)];
   }else if(p==='/api/daily'){
     if(Date.now()-(me.daily||0)<864e5)fail('Come back tomorrow for more Bits');me.daily=Date.now();me.bits=(me.bits??100)+50;
   }else if(p==='/api/give'){
@@ -81,7 +95,7 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
   }else if(p==='/api/shop'){
     if(!post)return Object.entries(db.items).filter(([,x])=>x.ok&&x.type!=='face').map(([i,x])=>({id:i,type:x.type,name:x.name,shape:x.shape,model:!!x.model,img:!!x.img,price:x.price||0,scale:x.scale||1,y:x.y||0,by:db.users[x.owner]?.name||'UeosSandbox',owned:(me.owned||[]).includes(i)||x.owner===key,mine:x.owner===key}));
     const type=String(b.type),admin=isAdmin(key);
-    if(!(admin?['shirt','pants','hat']:['shirt','pants']).includes(type))fail(admin?'Bad item type':'Members can only upload shirts and pants',403);
+    if(!(admin?['shirt','pants','tshirt','hat']:['shirt','pants','tshirt']).includes(type))fail(admin?'Bad item type':'Members can only upload shirts, pants and T-shirts',403);
     if(Object.values(db.items).filter(x=>x.owner===key).length>=(admin?200:15))fail('Upload limit reached');
     const model=type==='hat'&&String(b.data||'').startsWith('data:model/gltf-binary;base64,');
     const m=String(b.data||'').match(model?/^data:model\/gltf-binary;base64,([A-Za-z0-9+/=]+)$/:/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
@@ -94,7 +108,7 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
   }else if(p==='/api/item'){
     const i=String(b.id),x=own(db.items,i);if(!x)fail('Item not found',404);
     if(b.action==='delete'){if(x.owner!==key&&!isMod(key))fail('Not allowed',403);delete db.items[i];await store.removeFile('item_'+i);
-      for(const u of Object.values(db.users))for(const part of['shirt','pants','faceImg','hatImg','hatModel'])if(u.avatar[part]===`/api/img/${i}`){delete u.avatar[part];if(part.startsWith('hat'))delete u.avatar.hat}}
+      for(const u of Object.values(db.users))for(const part of['shirt','pants','tshirt','faceImg','hatImg','hatModel'])if(u.avatar[part]===`/api/img/${i}`){delete u.avatar[part];if(part.startsWith('hat'))delete u.avatar.hat}}
     else if(b.action==='edit'){
       if(!isAdmin(key))fail('Admin only',403);x.name=clean(String(b.name||x.name).trim().slice(0,40))||x.name;x.price=Math.floor(num(b.price,0,1e6,x.price||0));
       if(x.model){x.scale=num(b.scale,.2,4,x.scale);x.y=num(b.y,-3,3,x.y);for(const u of Object.values(db.users))if(u.avatar.hatModel===`/api/img/${i}`)wearHat(u,i,x)}
