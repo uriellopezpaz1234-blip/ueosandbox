@@ -11,24 +11,11 @@ Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:300});s
 /* ---------- players ---------- */
 const defaults={head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff'};
 const imgs={};
-function faceTex(col,face,url){
-  if(url){const i=imgs[url]||(imgs[url]=Object.assign(new Image(),{src:url}));
-    const draw=g=>{g.fillStyle=col;g.fillRect(0,0,128,128);if(i.complete&&i.width)g.drawImage(i,0,0,128,128)};const t=canvasTex(128,128,draw);
-    if(!i.complete)i.addEventListener('load',()=>{draw(t.image.getContext('2d'));t.needsUpdate=true});return t}
-  return canvasTex(128,128,g=>{
-  g.fillStyle=col;g.fillRect(0,0,128,128);g.strokeStyle=g.fillStyle='#000';g.lineWidth=8;g.lineCap='round';
-  const line=(...v)=>{g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)g.lineTo(v[i],v[i+1]);g.stroke()};
-  if(face==='shocked'){for(const x of[40,88]){g.beginPath();g.arc(x,48,10,0,7);g.fill()}g.beginPath();g.arc(64,95,17,0,7);g.stroke();return}
-  g.fillRect(36,34,9,34);g.fillRect(80,34,9,34);
-  if(face==='sad')line(28,104,44,88,84,88,100,104);
-  else if(face==='angry'){line(24,22,52,34);line(104,22,76,34);line(32,100,96,100)}
-  else line(24,86,28,101,100,101,104,86);
-  if(face==='female'){line(36,38,24,28);line(89,38,104,28);g.strokeStyle='#c2185b';line(44,101,64,108,84,101)}
-})}
-/* template rectangles in box face order: +x(left) -x(right) top bottom front back */
-const UV={torso:[[361,74,64,128],[165,74,64,128],[231,8,128,64],[231,204,128,64],[231,74,128,128],[427,74,128,128]],
-  rlimb:[[19,355,64,128],[151,355,64,128],[217,289,64,64],[217,485,64,64],[217,355,64,128],[85,355,64,128]],
-  llimb:[[374,355,64,128],[506,355,64,128],[308,289,64,64],[308,485,64,64],[308,355,64,128],[440,355,64,128]]};
+function faceTex(col){
+  const i=imgs['/face.png']||(imgs['/face.png']=Object.assign(new Image(),{src:'/face.png'}));
+  const draw=g=>{g.globalCompositeOperation='source-over';g.fillStyle=col;g.fillRect(0,0,256,256);if(i.complete&&i.width){g.globalCompositeOperation='multiply';g.drawImage(i,0,0,256,256)}};
+  const t=canvasTex(256,256,draw);if(!i.complete)i.addEventListener('load',()=>{draw(t.image.getContext('2d'));t.needsUpdate=true});return t;
+}
 function skin(col,uv,urls){
   if(!urls.some(u=>u))return mat(col);
   return UV[uv].map(([x,y,w,h])=>{
@@ -83,7 +70,7 @@ function modelHat(col,done){
   }).catch(()=>{});
   return holder;
 }
-/* Humanoid (Alpha) rig: "Roblox-type body (HAT)" by aeo, CC BY 4.0. The six-part model replaces the blocks; limbs keep the same walk animation */
+/* Humanoid (Alpha) rig: "Roblox-R6", CC BY 4.0 as stated in the file. The model replaces the blocks; limbs keep the same walk animation */
 let rigFile=null;
 function wrapClothes(o,mats,bb,V3){
   const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),P=src.attributes.position,N=src.attributes.normal;
@@ -101,17 +88,28 @@ function wrapClothes(o,mats,bb,V3){
   let start=0;faces.forEach((list,f)=>{geo.addGroup(start,list.length,f);start+=list.length});
   o.geometry=geo;o.material=mats;
 }
+function r6Parts(file){
+  const out=new THREE.Group(),meshes=[];file.scene.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  for(const o of meshes){
+    const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=src.attributes.position,N=src.attributes.normal,head=/Head/i.test(o.material.name+o.name),bins={};
+    for(let i=0;i<P.count;i+=3){
+      let x=0,y=0;for(let j=0;j<3;j++){x+=(P.getX(i+j)-N.getX(i+j)*.15)/3;y+=(P.getY(i+j)-N.getY(i+j)*.15)/3}
+      const k=head?'head':y<0?(x<0?'rleg':'lleg'):Math.abs(x)>1?(x<0?'rarm':'larm'):'torso',b=bins[k]||(bins[k]=[[],[]]);
+      for(let j=0;j<3;j++){b[0].push(P.getX(i+j),P.getY(i+j)+2,P.getZ(i+j));b[1].push(N.getX(i+j),N.getY(i+j),N.getZ(i+j))}
+    }
+    for(const[p,n]of Object.values(bins)){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));out.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial()))}
+  }
+  return out;
+}
 function humanoid(a,col,done){
   if(!THREE.GLTFLoader)return;
   const old=[];a.g.traverse(o=>{if(o.isMesh){o.visible=false;old.push(o)}});
   rigFile||=new Promise((ok,no)=>new THREE.GLTFLoader().load('/humanoid.glb',ok,undefined,no));
   rigFile.then(file=>{
-    const m=file.scene.clone(true),V3=THREE.Vector3;m.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(m),mid=box.getCenter(new V3()),k=5.4/box.getSize(new V3()).y;
-    m.scale.multiplyScalar(k);m.position.set(-mid.x*k,-box.min.y*k,-mid.z*k);
+    const m=r6Parts(file),V3=THREE.Vector3;
     const spot=a.g.position.clone(),turn=a.g.rotation.clone(),poses=a.limbs.map(j=>j.rotation.clone());
     a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
-    a.limbs[0].position.y=a.limbs[1].position.y=3.75;
+    for(const j of a.limbs.slice(0,2))j.position.y=j.userData.y=3.75;
     a.g.add(m);a.g.updateMatrixWorld(true);
     const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
     const kind=new Map(parts.map(o=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return[o,c.y>4.2&&Math.abs(c.x)<.7?'head':Math.abs(c.x)>1.1?(c.x<0?0:1):c.y<2.1?(c.x<0?2:3):'torso']}));
@@ -129,7 +127,7 @@ function humanoid(a,col,done){
         for(let i=0;i<pos.count;i+=3){
           p.forEach((v,j)=>v.fromBufferAttribute(pos,i+j).applyMatrix4(o.matrixWorld));
           const front=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])).normalize().z>.5;
-          p.forEach((v,j)=>uv.set(front?[(v.x-(bb.min.x+bb.max.x)/2)/(sz.x*.68)+.5,(v.y-bb.min.y-sz.y*.53)/(sz.y*.68)+.5]:[.02,.02],(i+j)*2));
+          p.forEach((v,j)=>uv.set(front?[(v.x-(bb.min.x+bb.max.x)/2)/sz.x+.5,(v.y-bb.min.y)/sz.y]:[.02,.02],(i+j)*2));
         }
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});

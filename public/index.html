@@ -37,12 +37,29 @@ nav{width:175px}nav a{padding:9px 16px;font-size:16px}nav a.on{color:var(--link)
 .hello{display:flex;gap:18px;align-items:center}.hello h1{font-weight:300;font-size:34px}.friend{display:inline-block;text-align:center;margin-right:12px}
 a.game{text-decoration:none;color:var(--text)}a.game b{display:block;margin-top:6px}
 @media(max-width:700px){header .top{display:none}#find{order:5;flex-basis:100%}}
-</style>
-<header><b><img src="data:image/png;base64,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" alt="UeosSandbox" style="width:300px;max-width:90%"></b><a class="top" href="#games">Games</a><a class="top" href="#shop">Catalog</a><a class="top" href="#forum">Forum</a><input id="find" placeholder="Search users" aria-label="Search users"><span id="who"></span><select id="look" aria-label="Page theme"><option value="original">Original theme</option><option value="dark">Dark theme</option><option value="white">White theme</option></select></header>
-<div id="news" hidden style="padding:10px;text-align:center;font-weight:700"></div>
-<div id="shell"><nav><a href="#home">Home</a><a href="#games">Games</a><a href="#shop">Store</a><a href="#avatar">Avatar</a><a href="#clubs">Clubs</a><a href="#forum">Forum</a><a href="#users">Users</a><a href="#friends">Friends</a><a href="#rules">Rules</a><a href="#mod" id="modlink" hidden>Moderation</a></nav>
 
-<main><p id="msg" role="status"></p><div id="view"></div></main></div>
+:root[data-look=dark]{--bg:#18161a;--card:#201d23;--bar:#18161a;--text:#ece8ee;--line:#332e38;--link:#d58cf5}
+body{font-family:'Figtree','Segoe UI',Arial,sans-serif;margin:0}
+#shell{min-height:100vh}#right{flex:1;min-width:0;display:flex;flex-direction:column}
+nav{width:104px;border:0;padding:12px 0;text-align:center}nav a,nav a.on{display:flex;flex-direction:column;gap:4px;align-items:center;padding:12px 4px;border:0;font-size:14px;background:none}
+#badge{width:68px;height:68px;margin:0 auto 10px;border-radius:16px;background:var(--link);color:#18161a;font:bold 30px Arial;display:flex;align-items:center;justify-content:center}#myname{display:block;font-size:14px;word-break:break-all;margin-bottom:14px}
+svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+header,body.summer header,body.halloween header,body.christmas header{background:var(--bar);color:var(--text);box-shadow:none!important;flex-wrap:wrap;gap:22px}
+body.summer header{border-bottom:3px solid #ffb000}body.halloween header{border-bottom:3px solid #e25e00}body.christmas header{border-bottom:3px solid #c1121f}
+header a{display:flex;gap:7px;align-items:center;color:var(--text);text-decoration:none}nav a.on,header a.on{color:var(--link)}#find{flex:0 1 180px;margin-left:auto;background:var(--card);color:var(--text)}
+main{width:100%;max-width:1200px;box-sizing:border-box}
+.dash{display:grid;grid-template-columns:minmax(260px,2fr) 3fr;gap:24px}.welcome{text-align:center}.welcome h1{font-weight:500;font-size:26px}
+.rays{display:flex;justify-content:center;padding:20px;background:repeating-conic-gradient(#ffffff0a 0 12deg,#0000 12deg 24deg);border-radius:50%}.rays canvas{background:none!important}
+.fhead{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 10px}.bubbles{display:flex;gap:14px;overflow-x:auto;padding:14px 4px;text-align:center}
+.bubble{width:56px;height:56px;border-radius:50%;overflow:hidden;position:relative;flex:none;background:linear-gradient(#cfe2f7,#8fa9c8);margin:0 auto}.bubble i{position:absolute;right:4px;bottom:4px;width:10px;height:10px;border-radius:50%;background:#777;border:2px solid #fff}.bubble i.on{background:#2ecc71}
+.share{position:relative}.share .send{position:absolute;right:8px;bottom:10px;border-radius:20px;background:var(--link);color:#18161a;border:0;padding:8px 16px}
+.feed{display:flex;gap:12px;padding:14px 0;align-items:flex-start}.feed>div:nth-child(2){flex:1;min-width:0}.feed b{color:var(--link)}.feed p{margin:4px 0;word-break:break-word}.feed .bubble{margin:0}
+@media(max-width:800px){.dash{grid-template-columns:1fr}#shell{display:block}nav{width:auto;display:flex;overflow-x:auto}#badge,#myname{display:none}}
+</style>
+<div id="shell"><nav><div id="badge">US</div><b id="myname"></b><a href="#avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm-9 10c2-11 16-11 18 0z"/></svg>Avatar</a><a href="#forum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v9H8l-5 4zM18 9h3v11l-4-3h-7v-2h8z"/></svg>Forum</a><a href="#friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 100-8 4 4 0 000 8zm-7 9c1-8 13-8 14 0zM18 8v8M14 12h8"/></svg>Friends</a><a href="#clubs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6z"/></svg>Clubs</a><a href="#rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>Rules</a><a href="#mod" id="modlink" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>Moderation</a></nav>
+<div id="right"><header><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</a><a href="#games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12a5 5 0 014 8l-3 3-3-4H8l-3 4-3-3a5 5 0 014-8z"/></svg>Games</a><a href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h4l3 11h10l3-8H8M9 19h2M17 19h2"/></svg>Shop</a><a href="#users"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zm-7 9c1-8 13-8 14 0zM17 11a3 3 0 100-6M17 14c4 0 5 3 5 6h-3"/></svg>Users</a><input id="find" placeholder="Search users" aria-label="Search users"><span id="who"></span><select id="look" aria-label="Page theme"><option value="original">Original theme</option><option value="dark">Dark theme</option><option value="white">White theme</option></select></header>
+<div id="news" hidden style="padding:10px;text-align:center;font-weight:700"></div>
+<main><p id="msg" role="status"></p><div id="view"></div></main></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="/avatar.js"></script>
@@ -85,16 +102,28 @@ const KIND={Hats:'hat',Faces:'face',Shirts:'shirt',Pants:'pants'};
 const wornOn=x=>{const url='/api/img/'+x.id;return x.type==='hat'?(x.model?me.avatar.hatModel===url:x.img?me.avatar.hatImg===url:me.avatar.hat===x.shape&&!me.avatar.hatImg&&!me.avatar.hatModel):me.avatar[x.type==='face'?'faceImg':x.type]===url};
 const itemLook=x=>{const url='/api/img/'+x.id,hat=x.model?{hat:'model',hatModel:url,hatScale:x.scale,hatY:x.y,hatImg:''}:{hat:x.shape,hatImg:x.img?url:'',hatModel:''};
   return doll({...me.avatar,...{shirt:{shirt:url},pants:{pants:url},face:{faceImg:url},hat}[x.type]},150,170)};
-const credit=()=>el('p',{},'Humanoid model: ',el('a',{href:'https://sketchfab.com/3d-models/roblox-type-body-hat-17514cc330284b95bffe49b5bde6f012',target:'_blank',rel:'noopener',textContent:'“Roblox-type body (HAT)” by aeo'}),', ',
+const credit=()=>el('p',{},'Humanoid model: ',el('a',{href:'https://sketchfab.com/3d-models/roblox-r6-3a5afadb66094f0f81b82395f8c4afbc',target:'_blank',rel:'noopener',textContent:'“Roblox-R6” by Robloxs'}),', ',
   el('a',{href:'https://creativecommons.org/licenses/by/4.0/',target:'_blank',rel:'noopener',textContent:'CC BY 4.0'}),'. Changed: resized, recolored, with faces and clothes added.');
+function template(kind){
+  const c=el('canvas',{width:585,height:559}),x=c.getContext('2d'),sides=['Left','Right','Top','Bottom','Front','Back'];
+  const T=[[[361,74,64,128],[165,74,64,128],[231,8,128,64],[231,204,128,64],[231,74,128,128],[427,74,128,128]]],R=[[19,355,64,128],[151,355,64,128],[217,289,64,64],[217,485,64,64],[217,355,64,128],[85,355,64,128]],L=[[374,355,64,128],[506,355,64,128],[308,289,64,64],[308,485,64,64],[308,355,64,128],[440,355,64,128]];
+  const groups=[['Torso',T[0],'#2d7dd2'],[kind==='shirt'?'R arm':'R leg',R,'#3bb273'],[kind==='shirt'?'L arm':'L leg',L,'#e1a100']];
+  x.font='12px Arial';x.textAlign='center';for(const[name,rects,color]of groups)rects.forEach(([a,b,w,h],i)=>{x.fillStyle=color+'55';x.fillRect(a,b,w,h);x.strokeStyle=color;x.strokeRect(a+.5,b+.5,w-1,h-1);x.fillStyle='#000';x.fillText(name,a+w/2,b+h/2-4);x.fillText(sides[i],a+w/2,b+h/2+12)});
+  x.fillStyle='#000';x.font='bold 16px Arial';x.fillText('UeosSandbox '+kind+' template',130,30);
+  el('a',{href:c.toDataURL('image/png'),download:'ueossandbox-'+kind+'-template.png'}).click();
+}
+const head=(a,on)=>{const v=avatarView(a,120,150);v.style.cssText+=';position:absolute;left:-32px;top:-14px';const b=el('div',{className:'bubble'},v);if(on!==undefined)b.append(el('i',{className:on?'on':''}));return b};
 const views={
   async home(){
-    const games=await api('games'),row=(...k)=>card(...k);
-    const tile=(g,href)=>{const t=el('div',{className:'thumb'});if(g.thumb)t.style.backgroundImage=`url(${g.thumb})`;return el('a',{href,className:'card game'},t,el('b',{textContent:g.title}))};
-    const friends=(await api('users')).filter(u=>u.friend);
-    return[el('div',{className:'hello'},doll(me.avatar,110,130),el('h1',{textContent:'Hello, '+me.name+'!'})),
-      el('h2',{textContent:'Friends ('+friends.length+')'}),row(...(friends.length?friends.map(u=>el('div',{className:'friend'},doll(u.avatar,80,95),el('div',{textContent:u.name}))):['Add friends on the Users page.'])),
-      el('h2',{textContent:'Games'}),el('div',{className:'grid'},tile({title:'Happy Home'},'/game.html'),...games.slice(0,5).map(g=>tile(g,'/game.html?game='+g.id)))];
+    const[users,posts]=await Promise.all([api('users'),api('forum')]),friends=users.filter(u=>u.friend),who=n=>users.find(u=>u.name===n)?.avatar||{};
+    const share=el('textarea',{placeholder:'Share something...',rows:3,maxLength:300});
+    const send=button('Send',async()=>{await api('forum',{feed:true,text:share.value});await render()});send.className='send';
+    return[el('div',{className:'dash'},
+      el('section',{className:'welcome'},el('h1',{textContent:'Welcome, '+me.name+'!'}),el('div',{className:'rays'},doll(me.avatar,300,360))),
+      el('section',{},el('div',{className:'fhead'},el('b',{textContent:'Friends'}),el('a',{href:'#friends',textContent:'See all'})),
+        el('div',{className:'bubbles'},...(friends.length?friends.map(u=>el('div',{},head(u.avatar,u.online),el('small',{textContent:u.name}))):['Find friends on the Users page.'])),
+        el('div',{className:'share'},share,send),
+        ...posts.filter(p=>p.feed).slice(0,15).map(p=>el('div',{className:'feed'},head(who(p.by)),el('div',{},el('b',{textContent:p.by}),el('p',{textContent:p.text})),el('small',{textContent:new Date(p.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})})))))];
   },
   async clubs(){
     const name=input('Club name'),about=input('What is it about?'),go=(body)=>act(body.label,'clubs',body.data);
@@ -109,14 +138,14 @@ const views={
   },
   async forum(){
     const title=input('Title'),text=el('textarea',{placeholder:'What do you want to say?',rows:3,maxLength:1000});title.maxLength=80;
-    const posts=(await api('forum')).map(x=>{const reply=input('Reply');reply.maxLength=1000;
+    const posts=(await api('forum')).filter(x=>!x.feed).map(x=>{const reply=input('Reply');reply.maxLength=1000;
       const c=card(el('h3',{textContent:x.title}),el('small',{textContent:'By '+x.by}),el('p',{textContent:x.text}),...x.replies.map(r=>el('p',{textContent:r.by+': '+r.text})),reply,button('Reply',async()=>{await api('forum',{to:x.id,text:reply.value});await render()}));
       if(x.by===me.name||me.role!=='Player')c.append(act('Delete','forum/delete',{id:x.id}));c.style.marginTop='10px';return c});
     return[el('h2',{textContent:'Forum'}),card(title,text,button('Post',async()=>{await api('forum',{title:title.value,text:text.value});await render()})),...posts];
   },
   async shop(){
     const admin=me.role==='Admin',name=input('Item name');
-    const type=el('select',{},...(admin?['shirt','pants','face','hat']:['shirt','pants']).map(v=>el('option',{value:v,textContent:v})));
+    const type=el('select',{},...(admin?['shirt','pants','hat']:['shirt','pants']).map(v=>el('option',{value:v,textContent:v})));
     const shape=el('select',{},...['cap','beanie','tophat','cowboy','wizard','party','crown'].map(v=>el('option',{value:v,textContent:v+' shape'})));
     shape.hidden=true;type.onchange=()=>shape.hidden=type.value!=='hat';
     const file=el('input',{type:'file',accept:'image/png,image/jpeg,.glb'}),price=input('Price in Bits','number');price.hidden=!admin;
@@ -138,7 +167,7 @@ const views={
           button('Save',async()=>{await api('item',{id:x.id,action:'edit',...Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value]))});await render()}));c.append(box)}
       if(x.mine||me.role!=='Player')c.append(act('Delete','item',{id:x.id,action:'delete'}));c.dataset.type=x.type;c.dataset.name=x.name.toLowerCase();return c});
     let tab='Recent';const search=input('Search'),filter=()=>items.forEach(c=>c.hidden=!((tab==='Recent'||c.dataset.type===KIND[tab])&&c.dataset.name.includes(search.value.toLowerCase())));search.oninput=filter;items.reverse();
-    return[el('h2',{textContent:'Store'}),search,tabs(['Recent','Hats','Faces','Shirts','Pants'],n=>{tab=n;filter()}),card(el('b',{textContent:'You have '+me.bits+' Bits '}),act('Claim 50 daily Bits','daily',{},'+50 Bits')),el('br'),el('div',{className:'grid'},...items),items.length?'':'The shop is empty for now.',el('h2',{textContent:'Upload an item'}),card(name,type,shape,price,file,upload)];
+    return[el('h2',{textContent:'Store'}),search,tabs(['Recent','Hats','Shirts','Pants'],n=>{tab=n;filter()}),card(el('b',{textContent:'You have '+me.bits+' Bits '}),act('Claim 50 daily Bits','daily',{},'+50 Bits')),el('br'),el('div',{className:'grid'},...items),items.length?'':'The shop is empty for now.',el('h2',{textContent:'Upload an item'}),card(name,type,shape,price,file,upload,el('br'),el('button',{textContent:'Download shirt template',onclick:()=>template('shirt')}),el('button',{textContent:'Download pants template',onclick:()=>template('pants')}))];
   },
   async rules(){return[el('h2',{textContent:'Rules'}),card(el('ol',{},...[
     'Be friendly. Joking around is fine, bullying is not.','No slurs or hate. The chat filter is there to help.','No sexual, gory or scary-shock content in games, pictures or names.',
@@ -174,8 +203,8 @@ const views={
       bundle('Blocky (Original)',{rig:'blocky',head:'#f5cd30',larm:'#f5cd30',rarm:'#f5cd30',torso:'#0d69ac',legs:'#4b974b',face:'default',noclothes:true}),
       bundle('Humanoid (Alpha)',{rig:'humanoid'}),el('p',{textContent:'Humanoid is in alpha: it uses your colors, face, hats, shirts and pants.'}),credit());
     return[el('h2',{textContent:'Avatar'}),bundles,el('br'),card(preview,color('head','Head'),color('torso','Torso'),color('larm','Left arm'),color('rarm','Right arm'),color('legs','Legs'),el('br'),
-      select('face',['default','sad','angry','shocked','female']),select('body',['boy','girl']),button('Take off hat',async()=>{await api('avatar',{hat:'none'});await render()}),el('br'),button('Save avatar',()=>save(false)),button('Remove clothes',()=>save(true)),
-      el('p',{},'Get shirts, pants, faces and hats in the ',el('a',{href:'#shop',textContent:'Store'}),'.')),el('h2',{textContent:'My items'}),tabs(['All','Hats','Faces','Shirts','Pants'],show),grid,owned.length?'':'You do not own any items yet.'];
+      select('body',['boy','girl']),button('Take off hat',async()=>{await api('avatar',{hat:'none'});await render()}),el('br'),button('Save avatar',()=>save(false)),button('Remove clothes',()=>save(true)),
+      el('p',{},'Get shirts, pants, and hats in the ',el('a',{href:'#shop',textContent:'Store'}),'.')),el('h2',{textContent:'My items'}),tabs(['All','Hats','Shirts','Pants'],show),grid,owned.length?'':'You do not own any items yet.'];
   },
   async users(){
     const search=input('Search users'),grid=el('div',{className:'grid'});
@@ -214,7 +243,7 @@ async function render(){
   try{me=token?await api('me'):null}catch(e){me=null;$('msg').textContent=e.message}
   if(!me){if(location.hash==='#rules')return $('view').replaceChildren(...await views.rules());return login()}
   $('modlink').hidden=me.role==='Player';
-  $('who').replaceChildren(me.name+' · '+me.bits+' Bits ',button('Log out',async()=>{try{await api('logout',{})}catch{}localStorage.removeItem('ueo_token');token='';await render()}));
+  $('myname').textContent=me.name;$('who').replaceChildren(me.bits+' BITS ',button('Log out',async()=>{try{await api('logout',{})}catch{}localStorage.removeItem('ueo_token');token='';await render()}));
   $('view').replaceChildren(...await(views[location.hash.slice(1)]||views.home)());
   if(!me.hasEmail)askEmail();
   if(me.warnings.length)$('view').prepend(card(el('b',{textContent:'Warning from moderators: '+me.warnings.join(' | ')+' '}),act('I understand','ack',{})));
@@ -222,9 +251,9 @@ async function render(){
 const NEWS={warning:['Warning','#ffcf33','#222'],alert:['Alert','#d92d20','#fff'],important:['Important','#1565e8','#fff']};
 async function news(){try{const n=await(await fetch('/api/news')).json(),box=$('news'),k=NEWS[n.level];document.body.className=n.theme;box.hidden=!n.text||!k;if(!box.hidden){box.textContent=k[0]+': '+n.text;box.style.background=k[1];box.style.color=k[2]}}catch{}}
 news();setInterval(news,15000);
-const look=$('look');look.value=localStorage.getItem('ueo_look2')||'original';
-const setLook=()=>{document.documentElement.dataset.look=look.value;localStorage.setItem('ueo_look2',look.value)};look.onchange=setLook;setLook();
-const mark=()=>document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash===(location.hash||'#home')));addEventListener('hashchange',mark);mark();
+const look=$('look');look.value=localStorage.getItem('ueo_look3')||'dark';
+const setLook=()=>{document.documentElement.dataset.look=look.value;localStorage.setItem('ueo_look3',look.value)};look.onchange=setLook;setLook();
+const mark=()=>document.querySelectorAll('nav a,header a').forEach(a=>a.classList.toggle('on',a.hash===(location.hash||'#home')));addEventListener('hashchange',mark);mark();
 $('find').onkeydown=async e=>{if(e.key!=='Enter')return;const q=e.target.value;location.hash='users';await run(render)();const s=document.querySelector('#view input');if(s){s.value=q;s.dispatchEvent(new Event('input'))}};
 onhashchange=run(render);run(render)();
 </script>
