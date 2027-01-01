@@ -89,7 +89,20 @@ input,select{font-size:16px!important;user-select:text;-webkit-user-select:text}
 <div id="sg"></div>
 <div id="con"><h4>Development Console</h4><div id="log"></div>
 <div id="btns"><button id="open">Open Log File</button><button id="clear">Clear</button><button id="cclose">Close</button></div></div>
-<div id="topbar"><button id="burger" aria-label="Menu">&#9776;</button><span><span id="uname"></span><span id="uhead"></span></span></div>
+<style>
+/* Unity-style UI: white rounded buttons, dark flat panels, Arial */
+body,button,input,select,#panel,#topbar{font-family:Arial,sans-serif!important}
+#topbar{background:none!important;padding:8px!important;height:auto!important;align-items:flex-start!important;font-weight:400!important}
+#burger,#panel button,#panel label.file,#vbtn,.touch{background:linear-gradient(#fff,#e4e4e4)!important;color:#323232!important;border:1px solid #9a9a9a!important;border-radius:6px!important;box-shadow:0 1px 2px #0006;font-size:14px!important;cursor:pointer}
+#burger{padding:7px 20px}#panel button:hover,#burger:hover{background:#f5f5f5!important}#panel button:active,#burger:active{background:#c8c8c8!important}
+#topbar>span{background:#0008;border-radius:4px;padding:4px 8px;font-size:14px}#uhead{width:20px!important;height:20px!important;border-radius:3px!important}
+#panel{background:#383838f2!important;border:1px solid #1a1a1a!important;border-radius:6px!important}#panel select,#panel input{border-radius:3px;background:#515151;color:#eee;border:1px solid #222}
+#plist,#msgs>*{background:#0009!important;border-radius:4px!important}#hp{background:#0009;border-radius:4px;padding:6px;color:#fff}#hp div{border-radius:8px;overflow:hidden;background:#555}
+#stambox{border-radius:4px;overflow:hidden;top:88px!important}#plist{top:104px!important}
+#say{left:8px!important;bottom:8px!important;right:auto!important;width:min(360px,70vw)!important;height:30px!important;background:#fffc!important;color:#222!important;border:1px solid #888!important;border-radius:4px!important;font-style:normal!important}
+#msgs{margin-bottom:46px!important}
+</style>
+<div id="topbar"><button id="burger" aria-label="Menu">Menu</button><span><span id="uname"></span><span id="uhead"></span></span></div>
 <div id="hp"><span id="hpt">Health 100</span><div><i id="hpf"></i></div></div><div id="fps"></div><div id="plist"></div>
 <div id="chat"><div id="msgs"></div><input id="say" maxlength="120" placeholder="Press / or click here to chat." aria-label="Chat"></div>
 <div id="inv" hidden><b>Inventory</b><button id="fly">Fly (1)</button><div id="tools"></div></div>
@@ -194,7 +207,7 @@ function animate(a,dt){
   const H=Math.PI/2,c=Math.cos(a.phase),goal=s===5?[-H,-H,-H,-H]:s===6?[-2.6+w*.6,-2.6-w*.6,Math.min(0,w)*.8,Math.min(0,-w)*.8]:s===7?[.3,.3,.35,.35]:s===1?[k,-k,-k,k]:s===2?[-Math.PI,-Math.PI,0,0]:s>2?[-2.4+w*.6,-2.4-w*.6,-.5-w*.5,-.5+w*.5]:[0,0,0,0];
   if(a===me&&equipped&&s<3)goal[0]=-Math.PI/2;
   const ease=1-Math.exp(-14*dt);
-  a.limbs.forEach((j,i)=>{j.rotation.x+=(goal[i]*(i<2&&s===1&&a.col.rig==='humanoid'?.65:1)-j.rotation.x)*ease;const z=i<2&&s===6?c*.7:0;j.rotation.z+=(z-j.rotation.z)*ease});
+  a.limbs.forEach((j,i)=>{j.rotation.x+=(goal[i]*(s===1?1.18:1)-j.rotation.x)*ease;const z=i<2&&s===6?c*.7:0;j.rotation.z+=(z-j.rotation.z)*ease});
   const bob=s===0&&!(a===me&&equipped)?Math.sin(performance.now()/420)*.09:0;
   a.limbs.forEach((j,i)=>{if(i<2){j.userData.y??=j.position.y;j.position.y=j.userData.y+bob}});
   a.wings.forEach((m,i)=>{m.visible=!!a.wing;m.rotation.y=(i?-1:1)*(.35+(s===7?Math.sin(a.phase)*.5:0))});
@@ -684,6 +697,7 @@ M.__index=function(o,k)
     return inst(parent)
   end
   if EVENTS[k] then return event(r,k) end
+  if k=="Value" then local c=_child(r,k) if not c then return 0 end end
   if k=="Text" or k=="Visible" or k=="Enabled" then return _get(r,k) end
   if k=="Position" or k=="Size" then local x,y,z=_get(r,k) return x and Vector3.new(x,y,z) end
   if k=="CFrame" then return CFrame.new(o.Position) end
@@ -723,6 +737,51 @@ function _run(parent,src,name,ws)
   local f,err=load(src,name,"t",env)
   if f then spawn(f) else warn(err) end
 end
+
+V.__eq=function(a,b) return a.X==b.X and a.Y==b.Y and a.Z==b.Z end
+local old=V.__index
+V.__index=function(v,k)
+  if k=="Dot" then return function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end end
+  if k=="Cross" then return function(a,b) return Vector3.new(a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X) end end
+  if k=="Lerp" or k=="lerp" then return function(a,b,t) return a+(b-a)*t end end
+  return old(v,k)
+end
+Vector2={new=function(x,y) return {X=x or 0,Y=y or 0} end}
+Vector3.xAxis=Vector3.new(1,0,0) Vector3.yAxis=Vector3.new(0,1,0) Vector3.zAxis=Vector3.new(0,0,1)
+CFrame.lookAt=function(a) return CFrame.new(a) end
+utf8={char=string.char,len=string.len}
+bit32={band=function(a,b) return a&b end,bor=function(a,b) return a|b end,bxor=function(a,b) return a~b end,lshift=function(a,n) return a<<n end,rshift=function(a,n) return a>>n end}
+os.date=function() return "2027" end os.difftime=function(a,b) return a-b end
+function math.map(x,a,b,c,d) return c+(x-a)*(d-c)/(b-a) end
+task.defer=task.spawn task.cancel=function() end
+function newproxy() return {} end function settings() return _stub end function UserSettings() return _stub end
+for _,n in ipairs({"GetPivot","PivotTo","SetPrimaryPartCFrame","TranslateBy","SetNetworkOwner","ApplyImpulse","TweenPosition","TweenSize","TweenSizeAndPosition","CaptureFocus","ReleaseFocus","AdjustSpeed","AddTag","RemoveTag","SetAttributeAsync","GetAsync","SetAsync","UpdateAsync","IncrementAsync"}) do
+  if not methods[n] then methods[n]=function() return nil end end
+end
+function methods.HasTag() return false end
+function methods.IsDescendantOf(o,p) local x=o.Parent while x do if x==p then return true end x=rawget(x,"_r") and x.Parent or nil end return false end
+function methods.IsAncestorOf(o,c) return methods.IsDescendantOf(c,o) end
+function methods.GetFullName(o) return tostring(o.Name) end
+function methods.MoveTo(o,v) if rawget(o,"_r") then o.Position=v end end
+function methods.FindFirstChildWhichIsA(o,c) for _,x in ipairs(methods.GetChildren(o)) do if methods.IsA(x,c) then return x end end end
+function methods.GetPivot(o) return CFrame.new(o.Position or Vector3.zero) end
+function methods.PivotTo(o,c) o.CFrame=c end
+local quiet={Connect=function() return {Disconnect=function() end} end}
+services.UserInputService={InputBegan=quiet,InputEnded=quiet,InputChanged=quiet,IsKeyDown=function() return false end,TouchEnabled=false,KeyboardEnabled=true,MouseEnabled=true,GetLastInputType=function() end}
+services.ContextActionService={BindAction=function() end,UnbindAction=function() end}
+services.MarketplaceService={UserOwnsGamePassAsync=function() return false end,PlayerOwnsAsset=function() return false end,PromptPurchase=function() end,PromptGamePassPurchase=function() end,GetProductInfo=function() return {Name="",PriceInRobux=0} end}
+local store={}
+services.DataStoreService={GetDataStore=function(_,n) local d=store[n] or {} store[n]=d return {GetAsync=function(_,k) return d[k] end,SetAsync=function(_,k,v) d[k]=v end,UpdateAsync=function(_,k,f) d[k]=f(d[k]) return d[k] end,IncrementAsync=function(_,k,n) d[k]=(d[k] or 0)+(n or 1) return d[k] end,RemoveAsync=function(_,k) d[k]=nil end} end}
+services.DataStoreService.GetGlobalDataStore=function(s) return s:GetDataStore("global") end
+services.HttpService={JSONEncode=function() return "{}" end,JSONDecode=function() return {} end,GenerateGUID=function() return tostring(math.random(1,1e9)) end}
+services.Players=Players
+Players.GetPlayerByUserId=function() return player end Players.LocalPlayer=player
+player.UserId=1 player.DisplayName=player.Name player.Team=nil
+player.FindFirstChild=find player.WaitForChild=find
+char.PrimaryPart=root
+rawset(humanoid,"MoveTo",function(_,v) _move(v.X,v.Y,v.Z) end)
+rawset(humanoid,"ChangeState",function() end) rawset(humanoid,"SetStateEnabled",function() end)
+rawset(humanoid,"LoadAnimation",function() return _stub end) rawset(humanoid,"EquipTool",function() end) rawset(humanoid,"UnequipTools",function() end)
 `;
 function tree(r,fn,depth=0){fn(r);if(depth<30)for(const k of kids.get(r)||[])tree(k,fn,depth+1)}
 const api={
@@ -1289,16 +1348,17 @@ function hits(){let best;const test=s=>{if(!overlaps(s))return;
   if(s.slope){const y=topAt(s,pos.x,pos.z);if(pos.y>=y-.001)return;s={min:s.min,max:{y}}}
   if(!best||s.max.y>best.max.y)best=s};
   near(pos.x-1,pos.x+1,pos.z-.6,pos.z+.6,test);blockers.forEach(test);return best}
-function solidAt(x,y,z){let f=false;near(x,x,z,z,s=>{if(!s.off&&x>=s.min.x&&x<=s.max.x&&y>=s.min.y&&y<=topAt(s,x,z))f=true});return f}
+function solidAt(x,y,z){let f=false;near(x,x,z,z,s=>{if(!s.off&&x>=s.min.x&&x<=s.max.x&&z>=s.min.z&&z<=s.max.z&&y>=s.min.y&&y<=topAt(s,x,z))f=true});return f}
 /* climbable: a part, a small gap, then another part in front of the player */
 function ladder(fx,fz){
   const ax=Math.abs(fx)>Math.abs(fz),sx=ax?Math.sign(fx):0,sz=ax?0:Math.sign(fz),ox=pos.x,oz=pos.z;
   pos.x+=sx*.2;pos.z+=sz*.2;const touch=hits();pos.x=ox;pos.z=oz;
   if(!touch||blockers.includes(touch))return false;
-  const x=ox+sx*1.25,z=oz+sz*.85;
-  
-let seen=false,air=0;
-  for(let y=pos.y-1.5;y<pos.y+5;y+=.25){if(solidAt(x,y,z)){if(seen&&air&&air<=10)return true;seen=true;air=0}else if(seen)air++}
+  if(touch.truss)return true;
+  for(let d=.65;d<=2;d+=.1)for(const side of[0,-.6,.6]){
+    const x=ox+sx*d+(sz?side:0),z=oz+sz*(d-.4)+(sx?side*.6:0);let seen=false,air=0;
+    for(let y=pos.y-1.5;y<pos.y+5;y+=.1){if(solidAt(x,y,z)){if(seen&&air>=2&&air<=25)return true;seen=true;air=0}else if(seen)air++}
+  }
   return false;
 }
 const mv={x:0,z:0};let stamina=100,tired=false,runToggle=false,padRun=false,padHeld=[],padMoving=false,runWait=0;
@@ -1419,65 +1479,10 @@ function modelHat(col,done){
   }).catch(()=>{});
   return holder;
 }
-/* Humanoid (Alpha) rig: "Roblox-type body (HAT)" by aeo, CC BY 4.0. The model replaces the blocks; limbs keep the same walk animation */
-let rigFile=null;
-function wrapClothes(o,mats,bb,V3){
-  const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),P=src.attributes.position,N=src.attributes.normal;
-  const nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),size=bb.getSize(new V3()),faces=[[],[],[],[],[],[]],p=[new V3(),new V3(),new V3()];
-  for(let i=0;i<P.count;i+=3){
-    p.forEach((v,j)=>v.fromBufferAttribute(P,i+j).applyMatrix4(o.matrixWorld));
-    const n=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])),x=Math.abs(n.x),y=Math.abs(n.y),z=Math.abs(n.z);
-    const f=x>=y&&x>=z?(n.x>0?0:1):y>=z?(n.y>0?2:3):(n.z>0?4:5);
-    p.forEach((v,j)=>{const a=(v.x-bb.min.x)/size.x,b=(v.y-bb.min.y)/size.y,c=(v.z-bb.min.z)/size.z;
-      const uv=[[1-c,b],[c,b],[a,1-c],[a,c],[a,b],[1-a,b]][f],q=i+j;
-      faces[f].push([P.getX(q),P.getY(q),P.getZ(q),N.getX(q),N.getY(q),N.getZ(q),...uv])});
-  }
-  const geo=new THREE.BufferGeometry(),all=faces.flat(),part=(from,len)=>new THREE.BufferAttribute(new Float32Array(all.flatMap(v=>v.slice(from,from+len))),len);
-  geo.setAttribute('position',part(0,3));geo.setAttribute('normal',part(3,3));geo.setAttribute('uv',part(6,2));
-  let start=0;faces.forEach((list,f)=>{geo.addGroup(start,list.length,f);start+=list.length});
-  o.geometry=geo;o.material=mats;
-}
-function humanoid(a,col,done){
-  if(!THREE.GLTFLoader)return;
-  const old=[];a.g.traverse(o=>{if(o.isMesh){o.visible=false;old.push(o)}});
-  rigFile||=new Promise((ok,no)=>new THREE.GLTFLoader().load('/humanoid.glb',ok,undefined,no));
-  rigFile.then(file=>{
-    const m=file.scene.clone(true),V3=THREE.Vector3;m.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(m),mid=box.getCenter(new V3()),k=5.4/box.getSize(new V3()).y;
-    m.scale.multiplyScalar(k);m.position.set(-mid.x*k,-box.min.y*k,-mid.z*k);
-    const spot=a.g.position.clone(),turn=a.g.rotation.clone(),poses=a.limbs.map(j=>j.rotation.clone());
-    a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
-    for(const j of a.limbs.slice(0,2))j.position.y=j.userData.y=3.75;
-    a.g.add(m);a.g.updateMatrixWorld(true);
-    const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
-    const kind=new Map(parts.map(o=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return[o,c.y>4.2&&Math.abs(c.x)<.7?'head':Math.abs(c.x)>1.1?(c.x<0?0:1):c.y<2.1?(c.x<0?2:3):'torso']}));
-    for(const o of parts){
-      const at=kind.get(o),limb=typeof at==='number'?at:-1;
-      const part=limb===0?'rarm':limb===1?'larm':limb>1?'legs':at;
-      o.material=new THREE.MeshLambertMaterial({color:col[part]});o.castShadow=o.receiveShadow=true;
-      const isTrunk=at==='torso',arm=limb===0||limb===1,shirt=col.shirt,pants=col.pants;
-      if(isTrunk&&(shirt||pants))wrapClothes(o,skin(col.torso,'torso',[pants,shirt]),new THREE.Box3().setFromObject(o),V3);
-      else if(limb>=0&&(arm?shirt:pants))wrapClothes(o,skin(col[part],limb===0||limb===2?'rlimb':'llimb',[arm?shirt:pants]),new THREE.Box3().setFromObject(o),V3);
-      if(part==='head'){
-        const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.geometry=geo;
-        const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new V3()),pos=geo.attributes.position,uv=new Float32Array(pos.count*2),nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
-        const p=[new V3(),new V3(),new V3()];
-        for(let i=0;i<pos.count;i+=3){
-          p.forEach((v,j)=>v.fromBufferAttribute(pos,i+j).applyMatrix4(o.matrixWorld));
-          const front=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])).normalize().z>.5;
-          p.forEach((v,j)=>uv.set(front?[(v.x-(bb.min.x+bb.max.x)/2)/sz.x+.5,(v.y-bb.min.y)/sz.y]:[.02,.02],(i+j)*2));
-        }
-        geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-        o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});
-        a.g.children.filter(c=>c.userData.hat).forEach(h=>{h.scale.setScalar(sz.x/1.4*.74);h.position.y=bb.max.y-.12});
-      }
-      if(limb>=0)a.limbs[limb].attach(o);
-    }
-    a.g.position.copy(spot);a.g.rotation.copy(turn);a.limbs.forEach((j,i)=>j.rotation.copy(poses[i]));done?.();
-  }).catch(()=>old.forEach(o=>o.visible=true));
-}
+/* T-shirt: a picture on the front of the torso */
+function tee(url){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.96,1.96),new THREE.MeshLambertMaterial({map:new THREE.TextureLoader().load(url),transparent:true,alphaTest:.05}));m.position.set(0,3,.515);return m}
 const plainAvatar=makeAvatar;
-makeAvatar=function(name,col){const a=plainAvatar(name,col);if(col.rig==='humanoid')humanoid(a,col);if(col.hat&&col.hat!=='none'){const h=col.hatModel?modelHat(col):makeHat(col.hat,col.hatImg);h.position.y=5.4;h.userData.hat=true;a.g.add(h)}return a};
+makeAvatar=function(name,col){const a=plainAvatar(name,col);if(col.tshirt)a.g.add(tee(col.tshirt));if(col.hat&&col.hat!=='none'){const h=col.hatModel?modelHat(col):makeHat(col.hat,col.hatImg);h.position.y=5.4;h.userData.hat=true;a.g.add(h)}return a};
 {const box=$('showgui'),show=()=>{$('sg').style.display=box.checked?'':'none'};try{box.checked=localStorage.getItem('ueo_gui')!=='0'}catch{}show();box.onchange=()=>{show();try{localStorage.setItem('ueo_gui',box.checked?'1':'0')}catch{}}}
 
 $('runbtn').onclick=()=>{runToggle=!runToggle;$('runbtn').style.outline=runToggle?'3px solid #ffc928':''};

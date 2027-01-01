@@ -74,63 +74,8 @@ function modelHat(col,done){
   }).catch(()=>{});
   return holder;
 }
-/* Humanoid (Alpha) rig: "Roblox-type body (HAT)" by aeo, CC BY 4.0. The model replaces the blocks; limbs keep the same walk animation */
-let rigFile=null;
-function wrapClothes(o,mats,bb,V3){
-  const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),P=src.attributes.position,N=src.attributes.normal;
-  const nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),size=bb.getSize(new V3()),faces=[[],[],[],[],[],[]],p=[new V3(),new V3(),new V3()];
-  for(let i=0;i<P.count;i+=3){
-    p.forEach((v,j)=>v.fromBufferAttribute(P,i+j).applyMatrix4(o.matrixWorld));
-    const n=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])),x=Math.abs(n.x),y=Math.abs(n.y),z=Math.abs(n.z);
-    const f=x>=y&&x>=z?(n.x>0?0:1):y>=z?(n.y>0?2:3):(n.z>0?4:5);
-    p.forEach((v,j)=>{const a=(v.x-bb.min.x)/size.x,b=(v.y-bb.min.y)/size.y,c=(v.z-bb.min.z)/size.z;
-      const uv=[[1-c,b],[c,b],[a,1-c],[a,c],[a,b],[1-a,b]][f],q=i+j;
-      faces[f].push([P.getX(q),P.getY(q),P.getZ(q),N.getX(q),N.getY(q),N.getZ(q),...uv])});
-  }
-  const geo=new THREE.BufferGeometry(),all=faces.flat(),part=(from,len)=>new THREE.BufferAttribute(new Float32Array(all.flatMap(v=>v.slice(from,from+len))),len);
-  geo.setAttribute('position',part(0,3));geo.setAttribute('normal',part(3,3));geo.setAttribute('uv',part(6,2));
-  let start=0;faces.forEach((list,f)=>{geo.addGroup(start,list.length,f);start+=list.length});
-  o.geometry=geo;o.material=mats;
-}
-function humanoid(a,col,done){
-  if(!THREE.GLTFLoader)return;
-  const old=[];a.g.traverse(o=>{if(o.isMesh){o.visible=false;old.push(o)}});
-  rigFile||=new Promise((ok,no)=>new THREE.GLTFLoader().load('/humanoid.glb',ok,undefined,no));
-  rigFile.then(file=>{
-    const m=file.scene.clone(true),V3=THREE.Vector3;m.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(m),mid=box.getCenter(new V3()),k=5.4/box.getSize(new V3()).y;
-    m.scale.multiplyScalar(k);m.position.set(-mid.x*k,-box.min.y*k,-mid.z*k);
-    const spot=a.g.position.clone(),turn=a.g.rotation.clone(),poses=a.limbs.map(j=>j.rotation.clone());
-    a.g.position.set(0,0,0);a.g.rotation.set(0,0,0);a.limbs.forEach(j=>j.rotation.set(0,0,0));
-    for(const j of a.limbs.slice(0,2))j.position.y=j.userData.y=3.75;
-    a.g.add(m);a.g.updateMatrixWorld(true);
-    const parts=[];m.traverse(o=>{if(o.isMesh)parts.push(o)});
-    const kind=new Map(parts.map(o=>{const c=new THREE.Box3().setFromObject(o).getCenter(new V3());return[o,c.y>4.2&&Math.abs(c.x)<.7?'head':Math.abs(c.x)>1.1?(c.x<0?0:1):c.y<2.1?(c.x<0?2:3):'torso']}));
-    for(const o of parts){
-      const at=kind.get(o),limb=typeof at==='number'?at:-1;
-      const part=limb===0?'rarm':limb===1?'larm':limb>1?'legs':at;
-      o.material=new THREE.MeshLambertMaterial({color:col[part]});o.castShadow=o.receiveShadow=true;
-      const isTrunk=at==='torso',arm=limb===0||limb===1,shirt=col.shirt,pants=col.pants;
-      if(isTrunk&&(shirt||pants))wrapClothes(o,skin(col.torso,'torso',[pants,shirt]),new THREE.Box3().setFromObject(o),V3);
-      else if(limb>=0&&(arm?shirt:pants))wrapClothes(o,skin(col[part],limb===0||limb===2?'rlimb':'llimb',[arm?shirt:pants]),new THREE.Box3().setFromObject(o),V3);
-      if(part==='head'){
-        const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();o.geometry=geo;
-        const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new V3()),pos=geo.attributes.position,uv=new Float32Array(pos.count*2),nm=new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
-        const p=[new V3(),new V3(),new V3()];
-        for(let i=0;i<pos.count;i+=3){
-          p.forEach((v,j)=>v.fromBufferAttribute(pos,i+j).applyMatrix4(o.matrixWorld));
-          const front=new V3().subVectors(p[1],p[0]).cross(new V3().subVectors(p[2],p[0])).normalize().z>.5;
-          p.forEach((v,j)=>uv.set(front?[(v.x-(bb.min.x+bb.max.x)/2)/sz.x+.5,(v.y-bb.min.y)/sz.y]:[.02,.02],(i+j)*2));
-        }
-        geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-        o.material=new THREE.MeshLambertMaterial({map:faceTex(col.head,col.face,col.faceImg)});
-        a.g.children.filter(c=>c.userData.hat).forEach(h=>{h.scale.setScalar(sz.x/1.4*.74);h.position.y=bb.max.y-.12});
-      }
-      if(limb>=0)a.limbs[limb].attach(o);
-    }
-    a.g.position.copy(spot);a.g.rotation.copy(turn);a.limbs.forEach((j,i)=>j.rotation.copy(poses[i]));done?.();
-  }).catch(()=>old.forEach(o=>o.visible=true));
-}
+/* T-shirt: a picture on the front of the torso */
+function tee(url){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.96,1.96),new THREE.MeshLambertMaterial({map:new THREE.TextureLoader().load(url),transparent:true,alphaTest:.05}));m.position.set(0,3,.515);return m}
 
 let gl=null,stage,cam;
 function setup(){
@@ -139,12 +84,12 @@ function setup(){
   const sun=new THREE.DirectionalLight('#fff4e0',.42);sun.position.set(4,8,10);stage.add(sun);
 }
 return function(col,w,h){
-  const out=document.createElement('canvas');out.width=w*2;out.height=h*2;out.style.cssText=`width:${w}px;height:${h}px;cursor:grab;touch-action:none;display:block;background:linear-gradient(#cfe2f7,#8fa9c8);border-radius:4px`;
+  const out=document.createElement('canvas');out.width=w*2;out.height=h*2;out.style.cssText=`width:${w}px;height:${h}px;cursor:grab;touch-action:none;display:block`;
   if(!window.THREE)return out;
   try{if(!gl)setup()}catch{return out}
   col={head:'#ffffff',torso:'#0a08f5',larm:'#ffffff',rarm:'#ffffff',legs:'#ffffff',...col};
   const a=makeAvatar('',col);
-  if(col.rig==='humanoid')humanoid(a,col,()=>draw());
+  if(col.tshirt)a.g.add(tee(col.tshirt));
   if(col.hat&&col.hat!=='none'){const hat=col.hatModel?modelHat(col,()=>draw()):makeHat(col.hat,col.hatImg);hat.position.y=5.4;hat.userData.hat=true;a.g.add(hat)}
   a.g.rotation.y=.45;const g2=out.getContext('2d');
   function draw(){stage.add(a.g);gl.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();gl.render(stage,cam);g2.clearRect(0,0,w*2,h*2);g2.drawImage(gl.domElement,0,0);stage.remove(a.g)}
