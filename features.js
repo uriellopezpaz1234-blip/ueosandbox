@@ -42,10 +42,10 @@ const num=(v,min,max,d)=>Number.isFinite(+v)&&v!==''?Math.min(max,Math.max(min,+
 exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean,hash,store,queue})=>{
   const name=k=>db.users[k]?.name||'?';
   if(p==='/api/forum'){
-    if(!post)return Object.entries(db.posts).sort((a,b)=>b[1].at-a[1].at).slice(0,50).map(([i,x])=>({id:i,title:x.title,text:x.text,by:x.by,replies:x.replies}));
+    if(!post)return Object.entries(db.posts).sort((a,b)=>b[1].at-a[1].at).slice(0,50).map(([i,x])=>({id:i,title:x.title,text:x.text,by:x.by,at:x.at,feed:!x.title,replies:x.replies}));
     limit('post '+key,5,60000);const text=clean(String(b.text||'').trim().slice(0,1000));if(!text)fail('Write something first');
     if(b.to){const x=own(db.posts,String(b.to));if(!x)fail('Post not found',404);if(x.replies.length>=100)fail('This post is full');x.replies.push({by:me.name,text})}
-    else{const title=clean(String(b.title||'').trim().slice(0,80));if(!title)fail('Add a title');db.posts[id()]={title,text,by:me.name,at:Date.now(),replies:[]};
+    else{const title=clean(String(b.title||'').trim().slice(0,80));if(!title&&!b.feed)fail('Add a title');db.posts[id()]={title,text,by:me.name,at:Date.now(),replies:[]};
       for(const[i]of Object.entries(db.posts).sort((a,b)=>b[1].at-a[1].at).slice(300))delete db.posts[i]}
   }else if(p==='/api/forum/delete'){
     const x=own(db.posts,String(b.id));if(!x)fail('Post not found',404);if(x.by!==me.name&&!isMod(key))fail('Not allowed',403);delete db.posts[b.id];
@@ -79,9 +79,9 @@ exports.member=async({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean
   }else if(p==='/api/theme'){
     if(!isAdmin(key))fail('Admin only',403);if(!THEMES.includes(b.theme))fail('Unknown theme');db.news.theme={name:b.theme};
   }else if(p==='/api/shop'){
-    if(!post)return Object.entries(db.items).filter(([,x])=>x.ok).map(([i,x])=>({id:i,type:x.type,name:x.name,shape:x.shape,model:!!x.model,img:!!x.img,price:x.price||0,scale:x.scale||1,y:x.y||0,by:db.users[x.owner]?.name||'UeosSandbox',owned:(me.owned||[]).includes(i)||x.owner===key,mine:x.owner===key}));
+    if(!post)return Object.entries(db.items).filter(([,x])=>x.ok&&x.type!=='face').map(([i,x])=>({id:i,type:x.type,name:x.name,shape:x.shape,model:!!x.model,img:!!x.img,price:x.price||0,scale:x.scale||1,y:x.y||0,by:db.users[x.owner]?.name||'UeosSandbox',owned:(me.owned||[]).includes(i)||x.owner===key,mine:x.owner===key}));
     const type=String(b.type),admin=isAdmin(key);
-    if(!(admin?['shirt','pants','face','hat']:['shirt','pants']).includes(type))fail(admin?'Bad item type':'Members can only upload shirts and pants',403);
+    if(!(admin?['shirt','pants','hat']:['shirt','pants']).includes(type))fail(admin?'Bad item type':'Members can only upload shirts and pants',403);
     if(Object.values(db.items).filter(x=>x.owner===key).length>=(admin?200:15))fail('Upload limit reached');
     const model=type==='hat'&&String(b.data||'').startsWith('data:model/gltf-binary;base64,');
     const m=String(b.data||'').match(model?/^data:model\/gltf-binary;base64,([A-Za-z0-9+/=]+)$/:/^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$/);

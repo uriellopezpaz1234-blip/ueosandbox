@@ -16,6 +16,7 @@ const read=req=>new Promise((ok,no)=>{let n=0;const a=[];req.on('data',d=>{n+=d.
 const ipOf=req=>crypto.createHash('sha256').update(String(req.headers['cf-connecting-ip']||req.headers['true-client-ip']||String(req.headers['x-forwarded-for']||'').split(',')[0]||req.socket.remoteAddress)).digest('hex').slice(0,24);
 /* bans never apply to the owner's admin account */
 const checkBan=(k,ip)=>{if(isAdmin(k))return;const why=db.users[k]?.banned||db.bans[ip]?.reason;if(why)fail('You are banned: '+why,403)};
+const seen=new Map();
 async function api(req,url){
   const p=url.pathname,post=req.method==='POST',b=post?await read(req):{};
   if(post&&(p==='/api/signup'||p==='/api/login')){
@@ -51,10 +52,11 @@ async function api(req,url){
     db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}};
   checkBan(key,ipOf(req));
   if(me.ip!==ipOf(req)){me.ip=ipOf(req);save()}
+  seen.set(key,Date.now());
   const more=await features.member({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean,hash,store,
     queue:(type,data,game)=>{db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}}});
   if(more!==false)return more;
-  if(p==='/api/users')return Object.entries(db.users).map(([k,u])=>({name:u.name,role:role(k),banned:isMod(key)&&!!(u.banned||u.ipban),avatar:u.avatar,friend:me.friends.includes(k)}));
+  if(p==='/api/users')return Object.entries(db.users).map(([k,u])=>({name:u.name,role:role(k),banned:isMod(key)&&!!(u.banned||u.ipban),avatar:u.avatar,friend:me.friends.includes(k),online:Date.now()-(seen.get(k)||0)<120000}));
   if(p==='/api/pending'){if(!isMod(key))fail('Moderators only',403);return Object.entries(db.pending).map(([id,x])=>({id,type:x.type,data:x.data,by:db.users[x.owner].name,title:db.games[x.game]?.title||db.items[x.game]?.name||db.clubs[x.game]?.name||''}))}
   if(p==='/api/room'){
     const g=String(url.searchParams.get('game'));if(g!=='home'&&!own(db.games,g))fail('Game not found',404);
@@ -129,8 +131,8 @@ const server=http.createServer(async(req,res)=>{
       if(dirty){await store.save(db);dirty=false}
       res.writeHead(200,{'content-type':out.type||(out.raw?'application/octet-stream':'application/json')});return res.end(out.raw||JSON.stringify(out));
     }
-    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js','/humanoid.glb':'humanoid.glb'}[url.pathname]||'index.html';
-    res.writeHead(200,{'content-type':name.endsWith('.glb')?'model/gltf-binary':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
+    const name={'/':'index.html','/game.html':'game.html','/avatar.js':'avatar.js','/humanoid.glb':'humanoid.glb','/face.png':'face.png'}[url.pathname]||'index.html';
+    res.writeHead(200,{'content-type':name.endsWith('.glb')?'model/gltf-binary':name.endsWith('.png')?'image/png':name.endsWith('.js')?'text/javascript':'text/html; charset=utf-8','cache-control':'no-cache'});res.end(fs.readFileSync(path.join(__dirname,'public',name)));
   }catch(e){if(!res.headersSent)res.writeHead(typeof e.code==='number'?e.code:400,{'content-type':'application/json'});res.end(JSON.stringify({error:e.message}))}
 });
 /* multiplayer: the server passes messages between players */
