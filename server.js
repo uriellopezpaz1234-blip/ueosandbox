@@ -1,5 +1,5 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),clean=require('./filter'),{WebSocketServer}=require('ws');
-const store=require('./store'),features=require('./features');
+const store=require('./store'),features=require('./features'),rbx=require('./rbx');
 let db,dirty=false;
 const save=()=>{dirty=true};
 const ADMIN='u_urielsandbox',ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'',rooms=new Map();
@@ -53,6 +53,7 @@ async function api(req,url){
   checkBan(key,ipOf(req));
   if(me.ip!==ipOf(req)){me.ip=ipOf(req);save()}
   seen.set(key,Date.now());
+  if(p==='/api/rbxmesh'){limit('rbx '+key,120,60000);const i=String(url.searchParams.get('id'));if(!/^\d{3,20}$/.test(i))fail('Bad asset id');return rbx(i)}
   const more=await features.member({p,post,b,db,save,fail,own,limit,key,me,isAdmin,isMod,clean,hash,store,
     queue:(type,data,game)=>{db.pending[crypto.randomBytes(6).toString('hex')]={type,data,game,owner:key}}});
   if(more!==false)return more;
